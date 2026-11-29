@@ -36,6 +36,12 @@ namespace HardMail
                 RefreshRobotImage();
             };
             Unloaded += (_, _) => SetAIBusy(false);
+            LabelButton.ContextMenuOpening += (_, _) => PopulateLabelContextMenu(LabelContextMenu);
+            LabelContextMenu.Closed += (_, _) =>
+            {
+                if (!IsMouseOver)
+                    MyMouseLeave(this, null);
+            };
             fromPanel.Visibility =
             lbTo.Visibility =
             subjectLabel.Visibility = Visibility.Collapsed;
@@ -49,13 +55,13 @@ namespace HardMail
                 //cmdStack.Background = Brushes.LightYellow;
             }
 
+            LabelButton.Visibility =
             DeleteButton.Visibility = Visibility.Hidden; // never collapse viewbutton or deletebutton!, except sometimes???
 
             ccStack.Visibility =
             SendButton.Visibility =
             ReplyButton.Visibility =
             AIButton.Visibility =
-            LabelButton.Visibility =
             EditButton.Visibility =
             SaveButton.Visibility =
             CancelButton.Visibility =
@@ -87,7 +93,10 @@ namespace HardMail
                 return;
 
             if (!editing && !_compose && !_reply)
+            {
+                LabelButton.Visibility = Visibility.Visible;
                 DeleteButton.Visibility = Visibility.Visible;
+            }
 
             BookButton.Visibility = Visibility.Visible;
 
@@ -96,13 +105,18 @@ namespace HardMail
                 _tbSubject.Foreground = Brushes.Purple;
         }
 
-        // this method is for hiding and showing the Open/Close and Delete buttons ONLY! and the delete button needs to be handled for the whole widget
+        // this method is for hiding and showing the Open/Close, Label, and Delete buttons ONLY! and the delete button needs to be handled for the whole widget
         protected void MyMouseLeave(object sender, MouseEventArgs e)
         {
             bool editing = SaveButton.Visibility == Visibility.Visible;
             if (_compose || _reply || editing) // TODO allow close of edit???
             {
                 // remember, either view button or hide button is collapsed and the other hidden
+                return;
+            }
+
+            if (LabelContextMenu != null && LabelContextMenu.IsOpen)
+            {
                 return;
             }
 
@@ -114,6 +128,7 @@ namespace HardMail
             else
             {
                 BookButton.Visibility = Visibility.Hidden;
+                LabelButton.Visibility = Visibility.Hidden;
                 DeleteButton.Visibility = Visibility.Hidden;
             }
 
@@ -415,9 +430,9 @@ namespace HardMail
             {
                 EditButton.Visibility =
                 ReplyButton.Visibility =
-                LabelButton.Visibility =
                 AIButton.Visibility
                     = Visibility.Collapsed;
+                LabelButton.Visibility =
                 DeleteButton.Visibility = Visibility.Hidden;
                 if (_pkeeBean.ai)
                     AIFlag.Visibility = Visibility.Visible;
@@ -655,20 +670,20 @@ namespace HardMail
             }
 
             // Standard labels
-            var standardLabels = new List<string> { EmailsTable.Inbox, EmailsTable.Deleted, EmailsTable.Spam };
+            var standardLabels = new List<string> { EmailsTable.Inbox, EmailsTable.Spam };
             
             // Custom labels
             string labelsStr = Reggy.GetStringValue("labels") ?? "";
-            var customLabels = labelsStr.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-
-            var allLabels = new List<string>(standardLabels);
-            foreach (var label in customLabels)
+            var rawCustomLabels = labelsStr.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var sortedCustomLabels = new List<string>();
+            foreach (var label in rawCustomLabels)
             {
                 var trimmed = label.Trim();
-                if (!string.IsNullOrEmpty(trimmed))
+                if (!string.IsNullOrEmpty(trimmed) &&
+                    !string.Equals(trimmed, EmailsTable.Deleted, StringComparison.OrdinalIgnoreCase))
                 {
                     bool exists = false;
-                    foreach (var l in allLabels)
+                    foreach (var l in standardLabels)
                     {
                         if (string.Equals(l, trimmed, StringComparison.OrdinalIgnoreCase))
                         {
@@ -678,17 +693,27 @@ namespace HardMail
                     }
                     if (!exists)
                     {
-                        allLabels.Add(trimmed);
+                        foreach (var l in sortedCustomLabels)
+                        {
+                            if (string.Equals(l, trimmed, StringComparison.OrdinalIgnoreCase))
+                            {
+                                exists = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!exists)
+                    {
+                        sortedCustomLabels.Add(trimmed);
                     }
                 }
             }
+            sortedCustomLabels.Sort(StringComparer.CurrentCultureIgnoreCase);
 
-            // Treat legacy DB value "Deleted" as "Trash"
+            var allLabels = new List<string>(standardLabels);
+            allLabels.AddRange(sortedCustomLabels);
+
             string displayFolder = _pkeeBean.folder;
-            if (string.Equals(displayFolder, "Deleted", StringComparison.OrdinalIgnoreCase))
-            {
-                displayFolder = EmailsTable.Deleted;
-            }
 
             foreach (var label in allLabels)
             {

@@ -56,16 +56,24 @@ namespace HardMail
                 new Mailbox() { Name = EmailsTable.Deleted, },
             };
 
-            // Add custom labels from Settings
+            // Add custom labels from Settings (sorted alphabetically)
             string labelsStr = Reggy.GetStringValue("labels") ?? "";
-            var customLabels = labelsStr.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (var label in customLabels)
+            var rawCustomLabels = labelsStr.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var sortedCustomLabels = new List<string>();
+            foreach (var label in rawCustomLabels)
             {
                 var trimmed = label.Trim();
-                if (!string.IsNullOrEmpty(trimmed))
+                if (!string.IsNullOrEmpty(trimmed) &&
+                    !items.Exists(m => string.Equals(m.Name, trimmed, StringComparison.OrdinalIgnoreCase)) &&
+                    !sortedCustomLabels.Exists(l => string.Equals(l, trimmed, StringComparison.OrdinalIgnoreCase)))
                 {
-                    items.Add(new Mailbox() { Name = trimmed });
+                    sortedCustomLabels.Add(trimmed);
                 }
+            }
+            sortedCustomLabels.Sort(StringComparer.CurrentCultureIgnoreCase);
+            foreach (var label in sortedCustomLabels)
+            {
+                items.Add(new Mailbox() { Name = label });
             }
 
             combobox.ItemsSource = items;

@@ -814,13 +814,20 @@ namespace HardMail
             LabelsListBox.Items.Clear();
             string labelsStr = Reggy.GetStringValue("labels") ?? "";
             var labels = labelsStr.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var sorted = new List<string>();
             foreach (var label in labels)
             {
                 var trimmed = label.Trim();
-                if (!string.IsNullOrEmpty(trimmed))
+                if (!string.IsNullOrEmpty(trimmed) &&
+                    !sorted.Exists(l => string.Equals(l, trimmed, StringComparison.OrdinalIgnoreCase)))
                 {
-                    LabelsListBox.Items.Add(trimmed);
+                    sorted.Add(trimmed);
                 }
+            }
+            sorted.Sort(StringComparer.CurrentCultureIgnoreCase);
+            foreach (var label in sorted)
+            {
+                LabelsListBox.Items.Add(label);
             }
         }
 
@@ -832,19 +839,27 @@ namespace HardMail
                 return;
             }
 
+            var list = new List<string>();
             bool exists = false;
             foreach (var item in LabelsListBox.Items)
             {
-                if (string.Equals(item.ToString(), label, StringComparison.OrdinalIgnoreCase))
+                string existing = item.ToString();
+                list.Add(existing);
+                if (string.Equals(existing, label, StringComparison.OrdinalIgnoreCase))
                 {
                     exists = true;
-                    break;
                 }
             }
 
             if (!exists)
             {
-                LabelsListBox.Items.Add(label);
+                list.Add(label);
+                list.Sort(StringComparer.CurrentCultureIgnoreCase);
+                LabelsListBox.Items.Clear();
+                foreach (var item in list)
+                {
+                    LabelsListBox.Items.Add(item);
+                }
                 SaveLabels();
             }
 
@@ -858,6 +873,7 @@ namespace HardMail
             {
                 list.Add(item.ToString());
             }
+            list.Sort(StringComparer.CurrentCultureIgnoreCase);
             string labelsStr = string.Join(",", list);
             Reggy.SetValue("labels", labelsStr);
         }
