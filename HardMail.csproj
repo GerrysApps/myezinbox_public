@@ -1,0 +1,334 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.17763.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <StartupObject>HardMail.App</StartupObject>
+    <PlatformTarget>x64</PlatformTarget>
+    <PackageIcon>mailbox.png</PackageIcon>
+    <Platforms>AnyCPU;x64</Platforms>
+    <Company>Avox Technologies LLP</Company>
+    <Product>myezinbox</Product>
+    <Copyright>Copyright 2023-2024 Avox Technologies LLP All rights reserved</Copyright>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <PackageProjectUrl>https://gerrysapps.com</PackageProjectUrl>
+    <Configurations>Debug;Release</Configurations>
+    <SignAssembly>False</SignAssembly>
+    <PackageLicenseFile>License.txt</PackageLicenseFile>
+    <Title>myezinbox</Title>
+    <Description>An email client with AI features</Description>
+    <Version>1.0.1019</Version>
+    <AssemblyVersion>1.0.1019</AssemblyVersion>
+    <FileVersion>1.0.1019</FileVersion>
+    <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+    <EnableNETAnalyzers>False</EnableNETAnalyzers>
+    <ApplicationIcon>Resources\mailbox.ico</ApplicationIcon>
+    <AssemblyName>myezinbox</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <Optimize>True</Optimize>
+    <IsPublishable>False</IsPublishable>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Optimize>True</Optimize>
+    <IsPublishable>False</IsPublishable>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <IsPublishable>False</IsPublishable>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IsPublishable>False</IsPublishable>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="archive\**" />
+    <Compile Remove="Tests\**" />
+    <Compile Remove="Behaviours\**" />
+    <Compile Remove="busy images\**" />
+    <Compile Remove="certs\**" />
+    <Compile Remove="images\backup\**" />
+    <Compile Remove="NotInUse\**" />
+    <Compile Remove="Setup\**" />
+    <Compile Remove="_Obfuscar.old\**" />
+    <EmbeddedResource Remove="archive\**" />
+    <EmbeddedResource Remove="Behaviours\**" />
+    <EmbeddedResource Remove="busy images\**" />
+    <EmbeddedResource Remove="certs\**" />
+    <EmbeddedResource Remove="images\backup\**" />
+    <EmbeddedResource Remove="NotInUse\**" />
+    <EmbeddedResource Remove="Setup\**" />
+    <EmbeddedResource Remove="_Obfuscar.old\**" />
+    <None Remove="archive\**" />
+    <None Remove="Behaviours\**" />
+    <None Remove="busy images\**" />
+    <None Remove="certs\**" />
+    <None Remove="images\backup\**" />
+    <None Remove="NotInUse\**" />
+    <None Remove="Setup\**" />
+    <None Remove="_Obfuscar.old\**" />
+    <Page Remove="archive\**" />
+    <Page Remove="Behaviours\**" />
+    <Page Remove="busy images\**" />
+    <Page Remove="certs\**" />
+    <Page Remove="images\backup\**" />
+    <Page Remove="NotInUse\**" />
+    <Page Remove="Setup\**" />
+    <Page Remove="_Obfuscar.old\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Database\SettingsTable.cs" />
+    <Compile Remove="JanAI.cs" />
+    <Compile Remove="OpenAIRestful.cs" />
+    <Compile Remove="Preferences.xaml.cs" />
+    <Compile Remove="Rustful.cs" />
+    <Compile Remove="Utils\Utility.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="62895-closed-mailbox-with-raised-flag-icon.png" />
+    <None Remove="API-flow-diagram.png" />
+    <None Remove="commit.sh" />
+    <None Remove="CopyTo2TBDistribution.cmd" />
+    <None Remove="Dataflow-diagram.png" />
+    <None Remove="desktop.ini" />
+    <None Remove="EmailFetcher.cs.txt" />
+    <None Remove="EmailTop.xaml.bak" />
+    <None Remove="g.cmd" />
+    <None Remove="Globals.cs.txt" />
+    <None Remove="GmailHelper.cs.txt" />
+    <None Remove="GoogleOathy.cs.txt" />
+    <None Remove="GoogleOauth2Table.cs.txt" />
+    <None Remove="HardMail.exe - Shortcut.lnk" />
+    <None Remove="HardMail.ico" />
+    <None Remove="hardmail.pfx" />
+    <None Remove="HardMail_TemporaryKey.pfx" />
+    <None Remove="images\address-flat.png" />
+    <None Remove="images\address.color.png" />
+    <None Remove="images\address.png" />
+    <None Remove="images\address.trans.color.png" />
+    <None Remove="images\books.closes.png" />
+    <None Remove="images\books.opens.png" />
+    <None Remove="images\cancel-flat.png" />
+    <None Remove="images\cancel.color.png" />
+    <None Remove="images\cancel.png" />
+    <None Remove="images\cends.png" />
+    <None Remove="images\circlex.png" />
+    <None Remove="images\closed.book.png" />
+    <None Remove="images\disk.png" />
+    <None Remove="images\donotenter.color.png" />
+    <None Remove="images\donotenter.png" />
+    <None Remove="images\download.color.png" />
+    <None Remove="images\download.trans.color.png" />
+    <None Remove="images\downloads.png" />
+    <None Remove="images\edit.color.png" />
+    <None Remove="images\edit.png" />
+    <None Remove="images\edit.trans.color.png" />
+    <None Remove="images\edit.trans.png" />
+    <None Remove="images\edits.png" />
+    <None Remove="images\envelope.png" />
+    <None Remove="images\help-flat.png" />
+    <None Remove="images\help.color.png" />
+    <None Remove="images\help.png" />
+    <None Remove="images\help.trans.color.png" />
+    <None Remove="images\Logo.png" />
+    <None Remove="images\magnifying.bw.png" />
+    <None Remove="images\magnifying.color.png" />
+    <None Remove="images\magnifying.png" />
+    <None Remove="images\magnifying.trans.color.png" />
+    <None Remove="images\noview.color.png" />
+    <None Remove="images\noview.png" />
+    <None Remove="images\open.book.png" />
+    <None Remove="images\replies.png" />
+    <None Remove="images\reply-flat.png" />
+    <None Remove="images\reply.color.png" />
+    <None Remove="images\reply.png" />
+    <None Remove="images\robot.color.png" />
+    <None Remove="images\robot.png" />
+    <None Remove="images\robots.png" />
+    <None Remove="images\save.color.png" />
+    <None Remove="images\save.png" />
+    <None Remove="images\search-flat.png" />
+    <None Remove="images\send-flat.png" />
+    <None Remove="images\send.color.png" />
+    <None Remove="images\send.png" />
+    <None Remove="images\settings-flat.png" />
+    <None Remove="images\small.cancel.png" />
+    <None Remove="images\tool.color.png" />
+    <None Remove="images\tool.png" />
+    <None Remove="images\tool.trans.color.png" />
+    <None Remove="images\trash.color.png" />
+    <None Remove="images\trashes.color.png" />
+    <None Remove="images\trashes.png" />
+    <None Remove="images\upload.png" />
+    <None Remove="images\view.color.png" />
+    <None Remove="images\view.png" />
+    <None Remove="images\writes.png" />
+    <None Remove="images\_address-book.color.png" />
+    <None Remove="images\_address-book.png" />
+    <None Remove="images\_book.closes.color.png" />
+    <None Remove="images\_book.closes.png" />
+    <None Remove="images\_book.opens.png" />
+    <None Remove="images\_cancel.color.png" />
+    <None Remove="images\_cancel.png" />
+    <None Remove="images\_compose.color.png" />
+    <None Remove="images\_compose.png" />
+    <None Remove="images\_composes.png" />
+    <None Remove="images\_edit.color.png" />
+    <None Remove="images\_edit.png" />
+    <None Remove="images\_filter.png" />
+    <None Remove="images\_help.color.png" />
+    <None Remove="images\_help.png" />
+    <None Remove="images\_label.png" />
+    <None Remove="images\_reply.color.png" />
+    <None Remove="images\_reply.png" />
+    <None Remove="images\_robot.color.png" />
+    <None Remove="images\_robot.png" />
+    <None Remove="images\_save.color.png" />
+    <None Remove="images\_save.png" />
+    <None Remove="images\_search.color.png" />
+    <None Remove="images\_search.png" />
+    <None Remove="images\_send.color.png" />
+    <None Remove="images\_settings.color.png" />
+    <None Remove="images\_settings.png" />
+    <None Remove="images\_trash.color.png" />
+    <None Remove="images\_trash.png" />
+    <None Remove="License.trial.txt" />
+    <None Remove="Log.txt" />
+    <None Remove="magnifying.png" />
+    <None Remove="mailbox.ico" />
+    <None Remove="MainToolbar.xaml.bak" />
+    <None Remove="MainWindow.xaml.bak" />
+    <None Remove="MainWindow.xaml.cs.bak" />
+    <None Remove="orangesoftware.net.pfx" />
+    <None Remove="Properties\launchSettings.json" />
+    <None Remove="Resources\Icon.not.used.ico" />
+    <None Remove="Resources\lsdkfj.png" />
+    <None Remove="Resources\mailbox.png" />
+    <None Remove="Resources\pkee.ico" />
+    <None Remove="Resources\sdlfdsfdfs.png" />
+    <None Remove="Resources\sdlkfjdfsddd.png" />
+    <None Remove="Resources\sldkfj.png" />
+    <None Remove="Resources\slkjdsfdsfjl.png" />
+    <None Remove="TopWindow.xaml.cs.bak" />
+    <None Remove="wwwroot\lib\tinymce\test.html" />
+    <None Remove="__notes__.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Remove="BigButtonToolbar.xaml" />
+    <Page Remove="BrowserSizer.xaml" />
+    <Page Remove="ChatGPTControl.xaml" />
+    <Page Remove="CmdControl.xaml" />
+    <Page Remove="ComposeBits.xaml" />
+    <Page Remove="EmailCmdWindow.xaml" />
+    <Page Remove="EmailListControl2.xaml" />
+    <Page Remove="FilterEmails.xaml" />
+    <Page Remove="Help.xaml" />
+    <Page Remove="HiddenWindow.xaml" />
+    <Page Remove="LabelText.xaml" />
+    <Page Remove="MainHeader.xaml" />
+    <Page Remove="MainWindowOrig.xaml" />
+    <Page Remove="PasswordControl.xaml" />
+    <Page Remove="Preferences.xaml" />
+    <Page Remove="TopBar.xaml" />
+    <Page Remove="TopWindow.xaml" />
+    <Page Remove="Utils\MainWindowActual.xaml" />
+    <Page Remove="WV2Control.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Resources\mailbox.ico">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="images\_download.color.png" />
+    <Resource Include="images\_download.png" />
+    <Resource Include="images\envelope.png" />
+    <Resource Include="images\Logo.png" />
+    <Resource Include="images\_address-book.color.png" />
+    <Resource Include="images\_address-book.png" />
+    <Resource Include="images\_book.closes.color.png" />
+    <Resource Include="images\_book.closes.png" />
+    <Resource Include="images\_book.opens.png" />
+    <Resource Include="images\_cancel.color.png" />
+    <Resource Include="images\_cancel.png" />
+    <Resource Include="images\_compose.color.png" />
+    <Resource Include="images\_compose.png" />
+    <Resource Include="images\_composes.png" />
+    <Resource Include="images\_edit.color.png" />
+    <Resource Include="images\_edit.png" />
+    <Resource Include="images\_filter.png" />
+    <Resource Include="images\_help.color.png" />
+    <Resource Include="images\_help.png" />
+    <Resource Include="images\_label.png" />
+    <Resource Include="images\_reply.color.png" />
+    <Resource Include="images\_reply.png" />
+    <Resource Include="images\_robot.color.png" />
+    <Resource Include="images\_robot.png" />
+    <Resource Include="images\_save.color.png" />
+    <Resource Include="images\_save.png" />
+    <Resource Include="images\_search.color.png" />
+    <Resource Include="images\_search.png" />
+    <Resource Include="images\_ok.png" />
+    <Resource Include="images\_receive.png" />
+    <Resource Include="images\_send.color.png" />
+    <Resource Include="images\_send.png" />
+    <Resource Include="images\_settings.color.png" />
+    <Resource Include="images\_settings.png" />
+    <Resource Include="images\_trash.color.png" />
+    <Resource Include="images\_trash.png" />
+    <Resource Include="Resources\mailbox.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.ResourceManager.ArtifactSigning" Version="1.1.0-beta.1" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.8.0-beta.349" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
+    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4365-prerelease" />
+    <PackageReference Include="MimeKit" Version="5.0.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="14.0.1-beta2" />
+    <PackageReference Include="OpenAI" Version="2.15.0" />
+    <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119" />
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="mailbox.ico">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <Resource Include="Resources\mailbox.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Properties\Settings.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="mailbox.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <None Update="Resources\tools.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <!--
+   this is for that ofuscator.config that always fails
+  <Target Name="Obfuscate" AfterTargets="Build">
+    <Exec Command="Obfuscar.Console.exe Obfuscar.config" />
+  </Target>
+  -->
+</Project>

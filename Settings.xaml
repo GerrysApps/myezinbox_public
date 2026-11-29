@@ -1,0 +1,484 @@
+<UserControl x:Class="HardMail.SetupControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" BorderBrush="LightGray" BorderThickness="0,0,0,1" 
+             LostFocus="SetupControlLostFocus" 
+             Loaded="SetupControlLoaded"
+             FocusManager.IsFocusScope="True"
+             Background="WhiteSmoke"
+             xmlns:local="clr-namespace:HardMail"
+             Padding="1,0,1,1">
+
+    <StackPanel Orientation="Vertical" HorizontalAlignment="Stretch" Margin="3">
+
+        <!-- Email Accounts -->
+        <Expander Header="Email Accounts" Margin="0 10 0 0">
+            <GroupBox>
+                <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="0,3,0,0">
+                    <StackPanel x:Name="emailAddressStack" Orientation="Vertical" HorizontalAlignment="Stretch" Margin="0">
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+        </Expander>
+
+        <Expander Header="Email Check Frequency" Margin="0 10 0 0">
+            <GroupBox>
+                <!-- email timer -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch" Margin="0,3,0,0">
+                    <Label VerticalAlignment="Top" VerticalContentAlignment="Center" Margin="0,0,0,0">Check for new email every</Label>
+                    <TextBox x:Name="MinutesTextbox" Text="20" Width="30" AcceptsReturn="False" ToolTip="Use 0 to disabled automatic check for new email"
+                    HorizontalContentAlignment="Center" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,2,0,0"/>
+                    <Label VerticalAlignment="Top" VerticalContentAlignment="Center" Margin="0,0,0,0">minutes</Label>
+                </StackPanel>
+            </GroupBox>
+        </Expander>
+
+        <!-- AI Settings -->
+        <Expander Header="AI Setup and API Keys" Margin="0 10 0 0">
+            <GroupBox>
+                <Grid>
+                    <StackPanel Visibility="Visible" LostFocus="SetupControlLostFocus" Margin="0" MinWidth="400" Orientation="Vertical" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+                        <TextBlock x:Name="ApiCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                            <TextBlock.Inlines>
+                                <Hyperlink Click="OpenChatGPTLink">Visit OpenAI to create your API credentials</Hyperlink>
+                            </TextBlock.Inlines>
+                        </TextBlock>
+                        <TextBlock x:Name="DeepCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                            <TextBlock.Inlines>
+                                <Hyperlink Click="OpenDeepLink">Visit DeepSeek to create your API credentials</Hyperlink>
+                            </TextBlock.Inlines>
+                        </TextBlock>
+                        <TextBlock x:Name="JanCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                            <TextBlock.Inlines>
+                                <Hyperlink Click="OpenJanAILink">Check out Jan.ai for free, private, and local AI</Hyperlink> (requires beefy computer)
+                            </TextBlock.Inlines>
+                        </TextBlock>
+                        <TextBlock x:Name="OpenRouterCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                            <TextBlock.Inlines>
+                                <Hyperlink Click="OpenRouterLink">Visit OpenRouter to create your free API credentials</Hyperlink>
+                            </TextBlock.Inlines>
+                        </TextBlock>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Label Margin="0" Padding="0,0,3,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" FontWeight="Bold">Provider:</Label>
+                            <ComboBox x:Name="_apiPicker" HorizontalAlignment="Stretch" SelectedIndex="0" VerticalAlignment="Stretch" VerticalContentAlignment="Center">
+                                <ComboBoxItem Content="OpenAI" />
+                                <ComboBoxItem Content="DeepSeek" />
+                                <ComboBoxItem Content="Jan.AI / Custom" />
+                                <ComboBoxItem Content="OpenRouter Free" />
+                            </ComboBox>
+                            <Label x:Name="_apikeyLabel" FontWeight="Bold">API Key:</Label>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0">
+                                <PasswordBox x:Name="_apiKey" PasswordChar="●" MinHeight="24" MinWidth="300" MaxWidth="900"
+                                 HorizontalAlignment="Stretch" VerticalContentAlignment="Center" LostFocus="_apiKeyLostFocus" />
+                                <TextBox x:Name="_uri" Visibility="Collapsed" VerticalContentAlignment="Center" Margin="5,0,0,0" MinHeight="24" MinWidth="300" 
+                                 MaxWidth="900" LostFocus="_uriLostFocus">http://127.0.0.1:1337/v1</TextBox>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto" MinWidth="200"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Label Grid.Row="0" Grid.Column="0" x:Name="AIUrl" FontWeight="DemiBold" VerticalAlignment="Center">URL</Label>
+
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="apiKey" MinHeight="24" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" LostFocus="gptApiLostFocus" />
+
+                            <Label Grid.Row="1" Grid.Column="0" x:Name="OpenAiKeyLabel" FontWeight="DemiBold" VerticalAlignment="Center">API Key:</Label>
+
+                            <PasswordBox Grid.Row="1" Grid.Column="1" x:Name="gptApi" PasswordChar="●" MinHeight="24"
+                             HorizontalAlignment="Stretch" VerticalContentAlignment="Center" LostFocus="gptApiLostFocus" />
+
+                        </Grid>
+
+                        <!-- OpenAI API -->
+                        <Label x:Name="OpenAiPromptLabel" HorizontalAlignment="Stretch" Margin="0,8,0,2" FontWeight="DemiBold" Visibility="Collapsed"
+                         Padding="0">OpenAI Prompt (AKA Instructions):</Label>
+                        <TextBox Padding="0" Margin="0" x:Name="gptPrompt" MinLines="2" MaxWidth="999" MinWidth="400" Visibility="Collapsed"
+                         LostFocus="gptPromptLostFocus" AcceptsReturn="True" TextWrapping="Wrap" 
+                         ToolTip="Search the web to learn how to write a good prompt"
+                         VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+                        </TextBox>
+
+                        <StackPanel x:Name="TermsArea" Margin="0">
+                            <Label x:Name="TermsLabel" FontWeight="Bold" Margin="0,8,0,0" Padding="0">Terms of Use</Label>
+                            <CheckBox x:Name="Agree2" Checked="Agree2Checked" Unchecked="Agree2Unchecked" Margin="3,6,0,0" Padding="0,-3,0,0" HorizontalAlignment="Left">
+                                <TextBlock x:Name="Agree2TextBlock" TextWrapping="Wrap" Margin="3,0,0,0">
+                                 Data Sharing: By your request, myezinbox securely shares content with your chosen AI provider (a third-party service). 
+                                 By doing so, you consent to the transmission of this content for AI processing.
+                                </TextBlock>
+                            </CheckBox>
+                            <CheckBox x:Name="Agree3" Checked="Agree3Checked" Unchecked="Agree3Unchecked" Margin="3,6,0,0" Padding="0,-3,0,0" HorizontalAlignment="Left">
+                                <TextBlock x:Name="Agree3TextBlock" TextWrapping="Wrap" Margin="3,0,0,0">
+                                 Key Usage: By entering your API key you grant myezinbox permission to use the key for interactions with the providers AI model
+                                </TextBlock>
+                            </CheckBox>
+                            <CheckBox x:Name="Agree1" Checked="Agree1Checked" Unchecked="Agree1Unchecked" Margin="3,6,0,0" Padding="0,-3,0,0" HorizontalAlignment="Left">
+                                <TextBlock x:Name="Agree1TextBlock" TextWrapping="Wrap" MaxWidth="999" Margin="3,0,0,0">
+                                 Costs: Use of the API incurs a cost. By requesting your data be processed by AI
+                                 you acknowledge and accept any charges that apply.
+                                </TextBlock>
+                            </CheckBox>
+                            <Label FontWeight="Bold" Margin="0,3,0,3" Padding="0">
+                                <TextBlock x:Name="AgreeAllTextBlock" TextWrapping="Wrap">
+                                 Check the three boxes above to accept the terms. 
+                                 Your use of myezinbox with the API signifies your continued acceptance of these terms.
+                                </TextBlock>
+                            </Label>
+                        </StackPanel>
+
+                        <Label Margin="0" Padding="0,3,0,3" FontWeight="SemiBold" x:Name="AISelectionNotice" Visibility="Collapsed"></Label>
+
+                        <!-- Local API -->
+                        <!-- 
+                        <Label x:Name="JanAILabel" Content="Jan.ai" Margin="0,4,0,2" Padding="0,2,0,2" FontWeight="Bold" MouseDown="JanAIMouseDown" ToolTip="Click to open/close" 
+                         Foreground="OrangeRed" Background="#edf7ff" Visibility="Collapsed" VerticalAlignment="Center"></Label>
+                        -->
+                        <StackPanel x:Name="janaisettingsarea" LostFocus="SetupControlLostFocus" Margin="0" MinWidth="400" Orientation="Vertical" 
+                        VerticalAlignment="Stretch" HorizontalAlignment="Left" Visibility="Collapsed" >
+                        <!-- 
+                            
+                            <TextBlock x:Name="JanAITextBlock1" VerticalAlignment="Center" Margin="0,3,0,0" Padding="0">
+                                <TextBlock.Inlines>
+                                    <Hyperlink Click="OpenJanAILink">How to setup free and private AI on your computer (minimum 8G of memory)</Hyperlink>
+                                </TextBlock.Inlines>
+                            </TextBlock>
+                        -->
+                            <StackPanel Margin="0,4,0,8" Orientation="Horizontal">
+                                <Label Padding="0" Margin="0,0,3,0" VerticalAlignment="Center" VerticalContentAlignment="Center" FontWeight="DemiBold">Model:</Label>
+                                <Label x:Name="janAIModelLabel" Padding="0" Margin="0" VerticalAlignment="Center" VerticalContentAlignment="Center">(click Test AI to discover)</Label>
+                            </StackPanel>
+
+                            <Label x:Name="JanAITestLabel" Visibility="Collapsed">
+                                <TextBlock TextWrapping="Wrap"/>
+                            </Label>
+                        </StackPanel>
+
+                        <Button x:Name="TestOpenAIButton" Margin="0,0,0,0" Padding="0,0,0,3" MinWidth="55" MinHeight="32"
+                         ToolTip="When was Elvis Presley born? Click for the answer!" BorderThickness="0" VerticalContentAlignment="Center"
+                         HorizontalAlignment="Left" Click="TestOpenAIButtonClick" Background="#ccf3ff" Foreground="Black">Test AI</Button>
+                        <Label x:Name="OpenAITestLabel" Visibility="Collapsed">
+                            <TextBlock TextWrapping="Wrap"/>
+                        </Label>
+
+
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+        </Expander>
+
+        <Expander Header="Automatic Email AI Processing" ToolTip="Have myezinbox automatically process incoming email with AI" Margin="0 10 0 0">
+            <GroupBox>
+                <Grid Margin="0,5,0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Row 0 -->
+                    <Label Grid.Row="0" Grid.Column="0"                              VerticalAlignment="Center">Automatic 'From' Filter:</Label>
+                    <Grid Grid.Row="0" Grid.Column="1" Margin="0">
+                        <TextBox VerticalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="AIFromFilterTextbox" 
+                         Margin="0,0,0,3" Padding="0" TextChanged="AIFromFilterTextChanged" 
+                         ToolTip="Emails from email addresses which pass this filter will be processed by AI automatically. Example: DailyNews, MarketOracle, FinanceDept"/>
+                        <TextBlock Margin="0,0,0,3" Padding="0" IsHitTestVisible="False" Text="@MyCompany.com, Fared@SalesForce.com, Sally @gmail, Jim Brown" VerticalAlignment="Center" Foreground="DarkGray">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=AIFromFilterTextbox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <!-- Row 1 -->
+                    <Label Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">Automatic 'To' Filter:</Label>
+                    <Grid  Grid.Row="1" Grid.Column="1" Margin="0">
+                        <TextBox VerticalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="AIToFilterTextbox" 
+                         Margin="0,0,0,3" Padding="0" TextChanged="AIToFilterTextChanged"
+                         ToolTip="Emails to email addresses which pass this filter will be automatically processed by AI. Example 'MyEmail@Address.com'"/>
+                        <TextBlock Margin="0,0,0,3" Padding="0" IsHitTestVisible="False" Text="My.Name@gmail.com, My.Name@outlook.com" VerticalAlignment="Center" Foreground="DarkGray">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=AIToFilterTextbox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Grid>
+            </GroupBox>
+
+        </Expander>
+
+        <Expander Header="Labels" ToolTip="Add or delete labels for your emails" Margin="0 10 0 0">
+            <GroupBox>
+                <Grid Margin="0,5,0,5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    
+                    <!-- Row 0: Add Label Input and Button -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Label VerticalAlignment="Center" Padding="0,0,5,0">New Label:</Label>
+                        <TextBox x:Name="NewLabelTextbox" Width="150" Height="24" VerticalContentAlignment="Center" Margin="0,0,5,0" KeyDown="NewLabelTextboxKeyDown" PreviewTextInput="NewLabelTextboxPreviewTextInput" TextChanged="NewLabelTextboxTextChanged"/>
+                        <Button x:Name="AddLabelButton" Content="Add Label" Padding="8,0,8,0" MinHeight="24" Click="AddLabelButtonClick"
+                                Background="#ccf3ff" Foreground="Black" BorderThickness="0" />
+                    </StackPanel>
+
+                    <!-- Row 1: List and Delete Button -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ListBox x:Name="LabelsListBox" Height="120" Width="200" HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="0,0,10,0"/>
+                        <Button Grid.Column="1" x:Name="DeleteLabelButton" Content="Delete Selected" Padding="8,0,8,0" MinHeight="24" Height="24" VerticalAlignment="Top" Click="DeleteLabelButtonClick"
+                                Background="#ffcccc" Foreground="Black" BorderThickness="0" />
+                    </Grid>
+                </Grid>
+            </GroupBox>
+        </Expander>
+
+        <Expander Header="Font Size" Margin="0 10 0 0">
+            <GroupBox>
+                <Grid>
+                    <StackPanel LostFocus="SetupControlLostFocus" Margin="2,2,0,0" MinWidth="400" Orientation="Vertical" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+
+                        <!-- all this for font size -->
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,5">
+                            <CheckBox x:Name="BiggerFontCheckbox" Checked="UseBiggerFonts" Unchecked="UseSmallerFonts" VerticalContentAlignment="Center" Visibility="Collapsed">Bigger Font</CheckBox>
+                            <Label x:Name="FontSizeLabel">Font Size:</Label>
+
+                            <Button Name="BiggerFont" Click="UseBiggerFonts" Margin="2" Padding="5,0,5,1" Background="DodgerBlue" Foreground="AliceBlue" 
+                             MinHeight="28"
+                             VerticalAlignment="Center" VerticalContentAlignment="Center" FontSize="14" FontFamily="Consolas" MinWidth="33" BorderThickness="0">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="2"/>
+                                    </Style>
+                                </Button.Resources> +
+                            </Button>
+
+                            <Button Name="SmallerFont" Click="UseSmallerFonts" Margin="2" Padding="5,0,5,1" Background="DodgerBlue" Foreground="AliceBlue" 
+                             MinHeight="28"
+                             VerticalAlignment="Center" VerticalContentAlignment="Center" FontSize="14" FontFamily="Consolas" MinWidth="33" BorderThickness="0">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="2"/>
+                                    </Style>
+                                </Button.Resources> -
+                            </Button>
+
+                        </StackPanel>
+                            <Label FontStyle="Italic">To change font size in the Email Browser use ctrl+ and ctrl-</Label>
+
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+        </Expander>
+
+        <Expander Header="Main App Background Color" Margin="0 10 0 0">
+            <GroupBox>
+                <Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,5">
+                            <Border x:Name="BackColor5" Width="40" Height="40" Background="White" BorderBrush="Black" BorderThickness="1" Margin="5" MouseDown="ColorPickerMouseDown"/>
+                            <Border x:Name="BackColor2" Width="40" Height="40" Background="#FFF9E0" BorderBrush="Black" BorderThickness="1" Margin="5" MouseDown="ColorPickerMouseDown"/>
+                            <Border x:Name="BackColor3" Width="40" Height="40" Background="#EEFFEE" BorderBrush="Black" BorderThickness="1" Margin="5" MouseDown="ColorPickerMouseDown"/>
+                            <Border x:Name="BackColor4" Width="40" Height="40" Background="WhiteSmoke" BorderBrush="Black" BorderThickness="1" Margin="5" MouseDown="ColorPickerMouseDown"/>
+                            <Border x:Name="BackColor1" Width="40" Height="40" Background="AliceBlue" BorderBrush="Black" BorderThickness="1" Margin="5" MouseDown="ColorPickerMouseDown"/>
+                            <Border x:Name="BackColor6" Width="40" Height="40" Background="#ddddff" BorderBrush="Black" BorderThickness="1" Margin="5" MouseDown="ColorPickerMouseDown"/>
+                        </StackPanel>
+                </Grid>
+            </GroupBox>
+        </Expander>
+
+        <Expander Header="Settings Export/Import" ToolTip="Backup, restore or transfer myezinbox settings" Margin="0 10 0 0">
+            <GroupBox>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch" Margin="3,6,0,0">
+                    <Button x:Name="ExportSettingsButton" Margin="2,0,2,0" Padding="8,0,8,0" MinHeight="28" Click="ExportSettingsButtonClick"
+                 Background="#ccf3ff" Foreground="Black" BorderThickness="0">Export</Button>
+                    <Button x:Name="ImportSettingsButton" Margin="6,0,2,0" Padding="8,0,8,0" MinHeight="28" Click="ImportSettingsButtonClick"
+                 Background="#ccf3ff" Foreground="Black" BorderThickness="0">Import</Button>
+
+                </StackPanel>
+            </GroupBox>
+        </Expander>
+
+        <Expander Header="Feedback" ToolTip="We'd appeciate your feedback!" Margin="0 10 0 0">
+            <GroupBox>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch" Margin="0,3,0,0">
+                    <TextBox x:Name="FeedbackTextbox" MaxLines="5" Width="500" AcceptsReturn="True" MinHeight="32"
+                         HorizontalAlignment="Stretch" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,3,0"></TextBox>
+                    <Button x:Name="FeedbackButton" Margin="0,5,0,5" Padding="3,0,3,0"  BorderThickness="0"
+                        Click="FeedbackButtonClick"  MinHeight="32" VerticalAlignment="Top" 
+                        Background="#ccf3ff" Foreground="Black">Send Feedback!</Button>
+                </StackPanel>
+            </GroupBox>
+
+        </Expander>
+
+
+        <!-- for dummies -->
+        <Label x:Name="NewbieMessage" FontStyle="Italic" Visibility="Collapsed">Click a title to show or hide the section</Label>
+    </StackPanel>
+
+</UserControl>
+
+<!-- 
+        <Expander Header="Other" Margin="0 10 0 0">
+            <Grid>
+            </Grid>
+        </Expander>
+-->
+
+<!-- keep this stupid google for now
+
+        </StackPanel>
+            <TextBlock x:Name="GoogleDisclaimer" TextWrapping="Wrap" MaxWidth="450" Visibility="Visible" Padding="3" Background="White">
+            myezinbox access to GMail must be enabled. Refer to
+            <Hyperlink NavigateUri="http://www.disney.com" RequestNavigate="Navigate2Faces">
+                setting up Gmail accounts
+            </Hyperlink>
+            for instructions.  
+            </TextBlock>
+
+            <TextBlock x:Name="GoogleDisclaimer" TextWrapping="Wrap" MaxWidth="450" Visibility="Collapsed" Padding="3" Background="White">
+            myezinbox's use and transfer of information received from Google APIs adhere to the 
+            <Hyperlink NavigateUri="http://www.disney.com" RequestNavigate="Navigate2Faces">
+                Google API Services User Data Policy
+            </Hyperlink>
+            including the Limited Use requirements.
+            </TextBlock>
+
+            <StackPanel DockPanel.Dock="Bottom" MinWidth="400" Orientation="Vertical" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Margin="30, 0, 3, 6" >
+
+            <Label Content="Email editor" Margin="0,9,0,0" FontWeight="Bold" Visibility="Visible" HorizontalAlignment="Left"></Label>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,9" Visibility="Visible" HorizontalAlignment="Left">
+                <RadioButton x:Name="FDotNet1"                    IsChecked="True" Checked="T  inyMCEChecked">TinyMCE</RadioButton>
+                <RadioButton x:Name="FDotNet0" Margin="13,0,10,0" IsChecked="False" Checked="Q uillChecked">Quill.js</RadioButton>
+            </StackPanel>
+            -->
+
+<!-- OpenAI API Test 
+        <Label x:Name="OpenAITestLabel" Content="OpenAI API Test" Margin="0,8,0,0" FontWeight="Bold" MouseDown="AIChatMouseDown" ToolTip="Click to open/close" 
+               Foreground="OrangeRed" Background="#edf7ff" VerticalAlignment="Center" Padding="0,2,0,2"></Label>
+
+        <StackPanel x:Name="AIChatArea" Margin="0" MinWidth="400" Orientation="Vertical" VerticalAlignment="Stretch" HorizontalAlignment="Left" >
+            <Label x:Name="AiChat1Label" Padding="0" Margin="0,8,0,2">Use this section to check your API key, to ask questions about myezinbox, and for general queries.</Label>
+            <Label x:Name="AiChat2Label" FontWeight="DemiBold" Padding="0" Margin="0,2,0,5" Visibility="Collapsed">Prompt:</Label>
+            <TextBox Margin="0,0,0,0" x:Name="ChatPrompt" MinLines="2" MaxWidth="999" AcceptsReturn="True" TextWrapping="Wrap" 
+                         HorizontalContentAlignment="Stretch" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Visibility="Collapsed">
+                I am an intelligent adult. Make your answer brief and to the point, and no need to include disclaimers.
+            </TextBox>
+            <Label x:Name="AiChat3Label" FontWeight="DemiBold" Padding="0" Margin="0,8,0,2">Question/Request:</Label>
+            <TextBox Margin="0,0,0,0" x:Name="ChatQuestion" MinLines="2" MaxWidth="999" AcceptsReturn="True" TextWrapping="Wrap" 
+                         HorizontalContentAlignment="Stretch" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+                Tell me how to setup myezinbox to automatically process incoming emails. My email address ends with @example.com
+            </TextBox>
+
+            <StackPanel Margin="0" Orientation="Horizontal">
+
+                <Button x:Name="AuthorizeButton" Margin="0,5,0,5" MinWidth="110" Padding="3,0,3,0" 
+                        HorizontalAlignment="Left" Click="AskButtonClick"
+                        Background="#ccf3ff" Foreground="Black">Ask ChatGPT</Button>
+
+                <CheckBox x:Name="HardMailAIQueryCheckbox" Margin="5,0,0,0" VerticalContentAlignment="Center" IsChecked="True"
+                        ToolTip="   Check to be able to ask ChatGPT/OpenAI questions about myezinbox   ">
+                    Check this box if your question is about myezinbox</CheckBox>
+            </StackPanel>
+
+            <TextBox Margin="0,0,0,0" x:Name="AIChatAnswer" TextWrapping="Wrap" MaxWidth="999" MinLines="2" AcceptsReturn="True"
+                         HorizontalContentAlignment="Stretch" IsReadOnly="True"
+                         VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+                Response will appear here.
+            </TextBox>
+        </StackPanel>
+        -->
+
+        <!-- 
+        <Label x:Name="EmailAccountsLabel" Content="Email Accounts" MouseDown="MyAddressesMouseDown" Padding="0,2,0,2" Margin="0,5,0,6" MinWidth="300"
+               FontWeight="Bold" Foreground="OrangeRed" Background="#edf7ff" ToolTip="Click to open/close"></Label>
+        <Label x:Name="OpenAiSettings" Content="AI" Margin="0,4,0,2" Padding="0,2,0,2" FontWeight="Bold" MouseDown="ChatGptMouseDown" ToolTip="Click to open/close" 
+               Foreground="OrangeRed" Background="#edf7ff" VerticalAlignment="Center"></Label>
+        <Label x:Name="MiscLabel" Content="Miscellaneous" Margin="0,8,0,2" Padding="0,2,0,2" FontWeight="Bold" MouseDown="MiscMouseDown" ToolTip="Click to open/close" 
+               Foreground="OrangeRed" Background="#edf7ff" Visibility="Visible" VerticalAlignment="Center"></Label>
+-->
+
+<!-- Row 2 
+                <Label Grid.Row="1" Grid.Column="0" x:Name="OpenAiOrgLabel" Padding="0" Margin="0,3,0,3" FontWeight="DemiBold">OpenAI Org ID</Label>
+                <TextBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Stretch" VerticalContentAlignment="Center" 
+                         LostFocus="gptOrgLostFocus" GotKeyboardFocus="gptOrgGotKeyboardFocus" x:Name="gptOrg" Margin="0,3,0,3" />
+
+
+                <Label Grid.Row="1" Grid.Column="0" Padding="0" Margin="0,0,3,3" VerticalAlignment="Center">Automatic 'From' Filter</Label>
+                <Grid Grid.Row="1" Grid.Column="1" Margin="0">
+                    <TextBox VerticalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="AIFromFilterTextbox" 
+                         Margin="0,0,0,3" Padding="0" TextChanged="AIFromFilterTextChanged" 
+                         ToolTip="Emails 'from' this list of comma separated full or partial email addresses will be automatically processed by AI"/>
+                    <TextBlock Margin="0,0,0,3" Padding="0" IsHitTestVisible="False" Text="@MyCompany.com, Fared@SalesForce.com, Jim Brown, Sally @gmail" VerticalAlignment="Center" Foreground="DarkGray">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=AIFromFilterTextbox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                -->
+
+                            <!-- Row 3 
+                <Label Grid.Row="2" Grid.Column="0" Padding="0" Margin="0,0,0,3" VerticalAlignment="Center">Automatic 'To' Filter</Label>
+                <Grid  Grid.Row="2" Grid.Column="1" Margin="0">
+                    <TextBox VerticalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="AIToFilterTextbox" 
+                         Margin="0,0,0,3" Padding="0" TextChanged="AIToFilterTextChanged"
+                         ToolTip="Emails 'to' this list of comma separated full or partial email addresses will be automatically processed by AI"/>
+                    <TextBlock Margin="0,0,0,3" Padding="0" IsHitTestVisible="False" Text="My.Name@gmail.com, My.Name@outlook.com" VerticalAlignment="Center" Foreground="DarkGray">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=AIToFilterTextbox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                -->
+<!-- 
+            <StackPanel Orientation="Horizontal" Visibility="Collapsed">
+                <CheckBox IsEnabled="False"  
+                      Content="Use OpenAI to automatically process new email if the email's estimated number of words is greater than "
+                      x:Name="Agree4" Checked="Agree4Checked" Unchecked="Agree4Unchecked" Margin="3,7,0,0" 
+                      ToolTip="this is not yet implemented"
+                      HorizontalAlignment="Left" VerticalAlignment="Center">
+                </CheckBox>
+                <TextBox x:Name="EmailMinWords4Auto" Text="100" MinWidth="33" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,5,0,0" Padding="0"/>
+            </StackPanel>
+-->
+

@@ -1,0 +1,188 @@
+<UserControl x:Class="HardMail.EmailAccount"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:HardMail"
+             Loaded="UserControlLoaded"
+             mc:Ignorable="d">
+    <StackPanel Orientation="Horizontal" Margin="1">
+        <!-- Name -->
+        <RadioButton x:Name="DefaultSendEmail" Margin="5,1,5,0" Padding="0" VerticalAlignment="Center"
+            ToolTip="Click to select as the default 'from' address when Composing email"></RadioButton>
+
+        <Grid>
+            <TextBox Width="150" VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="usernameTextbox" 
+            BorderThickness="0.5"
+             LostFocus="usernameTextboxLostFocus" Margin="0,0,2,0"/>
+            <TextBlock x:Name="usernameTextblock" IsHitTestVisible="False" Text="Name" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=usernameTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <!-- Email 
+                     TextChanged="addressTextboxTextChanged" LostFocus="addressTextboxLostFocus" Margin="0,0,2,0"/>
+        -->
+        <Grid>
+            <TextBox Width="222" VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="addressTextbox" 
+            BorderThickness="0.5"
+                                                             LostFocus="addressTextboxLostFocus" Margin="0,0,2,0"/>
+            <TextBlock x:Name="addressTextblock" IsHitTestVisible="False" Text="Email Address" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=addressTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <!-- Password unmasked -->
+        <!--
+        <Grid x:Name="passwordGrid" Visibility="Collapsed">
+            <TextBox Width="110" Height="22" VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="passwordTextbox" Margin="2,0,2,0"
+                     ToolTip="Google your email provider on how to setup an App password"/>
+            <TextBlock IsHitTestVisible="False" Text="App Password" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=p asswordTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+        -->
+
+        <!-- Password masked -->
+        <Grid x:Name="passwordGrid" Visibility="Visible">
+            <PasswordBox Width="150" VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="passwordTextbox" Margin="2,0,2,0"
+             PasswordChanged="passwordChanged"
+             BorderThickness="0.5"
+             ToolTip="App password. Google your email provider on how to create an App password"/>
+            <TextBlock x:Name="passwordTextblock" IsHitTestVisible="False" Text="Password" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Password, ElementName=passwordTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <Grid x:Name="serverGrid1" Visibility="Visible">
+            <!-- pop/imap -->
+            <TextBox Width="130"             VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="imapTextbox" Margin="2,0,2,0"
+             BorderThickness="0.5"
+             ToolTip="Google your email provider on how to setup an email client (e.g. Thunderbird)"/>
+            <TextBlock x:Name="imapTextblock" IsHitTestVisible="False" Text="IMAP Server" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=imapTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <Grid x:Name="serverGrid2" Visibility="Visible">
+            <!-- port -->
+            <TextBox Width="40"             VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="imapPortTextbox" 
+             BorderThickness="0.5"
+             Margin="0,0,2,0"/>
+            <TextBlock x:Name="imapportTextblock" IsHitTestVisible="False" Text="Port" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=imapPortTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <Grid x:Name="serverGrid3" Visibility="Visible">
+            <!-- smtp -->
+            <TextBox Width="130"             VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="smtpTextbox" 
+             BorderThickness="0.5"
+             Margin="0,0,2,0"/>
+            <TextBlock x:Name="smtpTextblock" IsHitTestVisible="False" Text="SMTP Server" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=smtpTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <Grid x:Name="serverGrid4" Visibility="Visible">
+            <!-- port -->
+            <TextBox Width="40" VerticalAlignment="Stretch" VerticalContentAlignment="Center" x:Name="smtpPortTextbox" 
+             BorderThickness="0.5"
+             Margin="0,0,2,0"/>
+            <TextBlock x:Name="smtpportTextblock" IsHitTestVisible="False" Text="Port" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="DarkGray">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=smtpPortTextbox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+
+        <Button x:Name="AuthorizeButton" Margin="2,0,2,0" Padding="8,0,8,0" MinHeight="28" BorderThickness="0"
+                Background="#ccf3ff" Foreground="Black">Authorize</Button> <!-- use this button for both add and remove -->
+
+        <Button x:Name="AdvancedButton"             Margin="2,0,2,0" MinWidth="10" Padding="3,0,3,0" 
+                Foreground="DarkGray" Background="WhiteSmoke" BorderThickness="0" Visibility="Visible">Advanced</Button>
+
+        <CheckBox x:Name="EncryptionCheckbox" Margin="5,1,0,0" VerticalAlignment="Center" Padding="0" IsChecked="True" 
+                  Visibility="Visible"></CheckBox>
+        <Label x:Name="EncryptionLabel" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+               Visibility="Collapsed" ToolTip="Encrypt outgoing email (if receiver's public key is known)">Encryption</Label>
+
+        <Button x:Name="DeleteAccountButton" Padding="0" Margin="5,0,5,0" Background="Transparent"
+                BorderThickness="2" BorderBrush="Transparent" VerticalAlignment="Center" ToolTip="Remove Account"
+                MouseEnter="DeleteAccountMouseEnter" MouseLeave="DeleteAccountMouseLeave">
+            <Image x:Name="trashimage" Source="{local:IconSource images/_trash.png}" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center" Margin="0" RenderOptions.BitmapScalingMode="Fant" SnapsToDevicePixels="True" UseLayoutRounding="True" />
+        </Button>
+        
+
+    </StackPanel>
+</UserControl>

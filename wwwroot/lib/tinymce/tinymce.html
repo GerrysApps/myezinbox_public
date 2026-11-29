@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        form {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: white;
+        }
+
+        textarea {
+            height: 100%;
+            width: 100%;
+        }
+    </style>
+
+    <script src="./tinymce.min.js" referrerpolicy="origin"></script>
+    <script>
+
+        function adjustEditorHeight() {
+            const windowHeight = window.innerHeight;
+            const newHeight = windowHeight - 5;
+			const tox = document.getElementsByClassName('tox')[0];
+           	tox.style.height = `${newHeight}px`;
+        }
+
+		document.addEventListener('DOMContentLoaded', adjustEditorHeight);
+		window.addEventListener('resize', adjustEditorHeight);
+
+        tinymce.init({
+            selector: 'textarea',
+            plugins: 'link',
+            link_class_list: [
+                { title: 'None', value: '' },
+                { title: 'External Link', value: 'ext_link' },
+            ],
+
+            menubar: 'edit insert view format font style',
+            menu: {
+                edit: { title: 'Edit', items: 'undo redo | cut copy paste pastetext | selectall | searchreplace' },
+                view: { title: 'View', items: 'code | visualaid visualchars visualblocks | spellchecker | preview fullscreen | showcomments' },
+                insert: { title: 'Insert', items: 'image link media addcomment pageembed template codesample inserttable | charmap emoticons hr | pagebreak nonbreaking anchor tableofcontents | insertdatetime' },
+                format: { title: 'Format', items: 'bold italic underline strikethrough superscript subscript codeformat | removeformat' },
+                font: { title: 'Font', items: 'fontfamily fontsize forecolor backcolor' },
+                style: { title: 'Style', items: 'styles blocks align lineheight' },
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <form method="post">
+        <textarea id="editor">
+        <br/>
+        <br/>
+        Loading...
+        </textarea>
+    </form>
+</body>
+</html>

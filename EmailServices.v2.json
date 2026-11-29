@@ -1,0 +1,66 @@
+[
+  {
+    "suffix": "gmail.com",
+    "imap": "imap.gmail.com",
+    "imap_port": 993,
+    "smtp": "smtp.gmail.com",
+    "smtp_port": 587,
+    "spam": "[Gmail]/Spam"
+  },
+  {
+    "suffix": "aol.com",
+    "imap": "imap.aol.com",
+    "imap_port": 993,
+    "smtp": "smtp.aol.com",
+    "smtp_port": 587,
+    "spam": "Bulk"
+  },
+  {
+    "suffix": "yahoo.com",
+    "imap": "imap.mail.yahoo.com",
+    "imap_port": 993,
+    "smtp": "smtp.mail.yahoo.com",
+    "smtp_port": 587,
+    "spam": "Bulk"
+  },
+  {
+    "suffix": "zoho.com",
+    "imap": "imap.zoho.com",
+    "imap_port": 993,
+    "smtp": "smtp.zoho.com",
+    "smtp_port": 587,
+    "spam": "Spam"
+  },
+  {
+    "suffix": "owlai.cc",
+    "imap": "mail.privateemail.com",
+    "imap_port": 993,
+    "smtp": "mail.privateemail.com",
+    "smtp_port": 465,
+    "spam": "Spam"
+  },
+  {
+    "suffix": "gerrysapps.com",
+    "imap": "mail.privateemail.com",
+    "imap_port": 993,
+    "smtp": "mail.privateemail.com",
+    "smtp_port": 465,
+    "spam": "Spam"
+  },
+  {
+    "suffix": "zohocloud.ca",
+    "imap": "imap.zohocloud.ca",
+    "imap_port": 993,
+    "smtp": "smtp.zohocloud.ca",
+    "smtp_port": 465,
+    "spam": "Spam"
+  },
+  {
+    "suffix": "smtp-brevo.com",
+    "imap": "",
+    "imap_port": 0,
+    "smtp": "smtp-relay.brevo.com",
+    "smtp_port": 587,
+    "spam": "Spam"
+  }
+]

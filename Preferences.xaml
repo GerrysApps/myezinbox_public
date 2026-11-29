@@ -1,0 +1,84 @@
+﻿<Window x:Class="HardMail.Preferences"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:HardMail"
+        mc:Ignorable="d"
+        Title="Preferences" Width="800">
+
+    <StackPanel Margin="20" Background="White">
+
+        <!-- Email Accounts -->
+        <GroupBox Header="Email Accounts" Margin="0 10 0 0">
+            <DataGrid AutoGenerateColumns="False" CanUserAddRows="True" Margin="5">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="100"/>
+                    <DataGridTextColumn Header="Email Address" Binding="{Binding Address}" Width="*"/>
+                    <DataGridCheckBoxColumn Header="Encryption" Binding="{Binding IsEncrypted}" Width="80"/>
+                    <DataGridTemplateColumn Header="Delete" Width="50">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="🗑" Command="{Binding DeleteCommand}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </GroupBox>
+
+        <!-- AI Settings -->
+        <GroupBox Header="AI Integration" Margin="0 10">
+            <StackPanel>
+                <ComboBox Width="150" SelectedItem="{Binding SelectedProvider}">
+                    <ComboBoxItem Content="OpenAI"/>
+                    <ComboBoxItem Content="OtherProvider"/>
+                </ComboBox>
+                <PasswordBox Width="300" Margin="0 5"/>
+                <CheckBox Content="I accept data sharing terms"/>
+                <CheckBox Content="I accept key usage terms"/>
+                <CheckBox Content="I accept cost responsibility"/>
+                <Button Content="Test API" Width="100" Margin="0 5"/>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Misc Settings -->
+        <GroupBox Header="Miscellaneous" Margin="0 10">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Check for new email every" VerticalAlignment="Center"/>
+                    <TextBox Width="30" Margin="5 0"/>
+                    <TextBlock Text="minutes" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0 5">
+                    <TextBlock Text="Font Size:" VerticalAlignment="Center"/>
+                    <Button Width="20" Content="+" Margin="5 0"/>
+                    <Button Width="20" Content="-" Margin="5 0"/>
+                </StackPanel>
+
+                <TextBox Margin="0 2"/>
+                <TextBox Margin="0 2"/>
+
+                <WrapPanel>
+                    <!-- color pickers -->
+                    <Rectangle Width="30" Height="20" Fill="LightBlue" Stroke="Gray" Margin="0,2,0,2"/>
+                    <!-- repeat for other colors -->
+                </WrapPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0">
+                    <TextBox Width="300"/>
+                    <Button Content="Send!" Margin="5 0"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Export Settings" Margin="2"/>
+                    <Button Content="Import Settings" Margin="2"/>
+                </StackPanel>
+            </StackPanel>
+        </GroupBox>
+    </StackPanel>
+
+
+
+</Window>

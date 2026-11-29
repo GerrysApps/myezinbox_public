@@ -1,0 +1,21 @@
+﻿<Window x:Class="HardMail.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:HardMail"
+        mc:Ignorable="d"
+        SizeChanged="WindowSizeChanged"
+        Closing="WindowClosing"
+        LocationChanged="WindowLocationChanged"
+        ShowInTaskbar="True"
+        Topmost="False"
+        MinWidth="650"
+        MinHeight="300"
+        Title="📫 Settings">
+    <DockPanel  MinWidth="300">
+        <ScrollViewer>
+            <local:SetupControl MinWidth="300" x:Name="setupControlDude"/>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

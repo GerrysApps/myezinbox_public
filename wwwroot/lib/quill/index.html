@@ -1,0 +1,116 @@
+<html>
+<head>
+
+<script src="quill.min.js"></script>
+
+<link href="quill.snow.css" rel="stylesheet">
+<link href="quill.bubble.css" rel="stylesheet">
+<link href="quill.core.css" rel="stylesheet">
+
+</head>
+
+<body>
+
+	<div id='editor' style="height: 93%;"> </div>
+<style>
+
+</style>
+
+
+	<script>
+
+		function adjustEditorHeight() {
+		  const windowHeight = window.innerHeight;
+		  const newHeight = windowHeight - 60; // Maximum available height minus 50
+		  const editorDiv = document.getElementById('editor');
+		  
+		  editorDiv.style.height = `${newHeight}px`;
+		}
+		
+		adjustEditorHeight();
+		
+		window.addEventListener('resize', adjustEditorHeight);
+
+		var toolbarOptions = [
+		  [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+		  [{ 'font': [] }],
+		  ['bold', 'italic', 'underline', 'strike'],        // toggled buttons
+
+		  // useful, but why does it say Normal again? [{ 'size': ['small', false, 'large', 'huge'] }],  // text sizing
+
+		  // [{ 'header': 1 }, { 'header': 2 }],               // custom button values
+		  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+		  // [{ 'script': 'sub'}, { 'script': 'super' }],      // superscript/subscript not that useful
+		  [{ 'indent': '-1'}, { 'indent': '+1' }, {'align': []}],
+		  // [{ 'direction': 'rtl' }],                         // text direction   redundant
+
+		  [{ 'color': [] }, { 'background': [] }],          // dropdown with defaults from theme
+		  ['link', 'code-block', 'blockquote', 'image'],
+		
+		  // ['clean']                                         // remove formatting button not that useful
+		];
+
+		var options = {
+		  debug: 'info',
+		  modules: {
+		    toolbar: toolbarOptions,
+		  },
+		  readOnly: false,
+		  theme: 'snow'
+		};
+
+		var container = document.getElementById('editor');
+		quill = new Quill(container, options);
+
+		function insertHtml(html) {
+            quill.clipboard.dangerouslyPasteHTML(html);
+        }
+
+		function decodeUnicodeEscapeSequences(input) {
+    		return input.replace(/\\u[\dA-Fa-f]{4}/g, function (match) {
+        		return String.fromCharCode(parseInt(match.replace(/\\u/g, ''), 16));
+    		});
+		}
+
+        // fails
+        function getHtml() {
+            return quill.getHtml();
+        }
+
+        // works
+        function getText() {
+            return quill.getText();
+        }
+
+        // works
+		function getPlainTextContent() {
+    		return quill.getText();
+		}
+
+        // fails
+		function getHtmlContent() {
+    		const quillContent = quill.root.innerHTML;
+    		const decodedHtml = decodeURIComponent(escape(quillContent));
+		    return decodedHtml;
+		}
+
+        // works
+		function getQuillHtml() {
+    		//const quillContent = quill.root.innerHTML;
+		    //const decodedHtml = decodeUnicodeEscapeSequences(quillContent);
+		    //return decodedHtml;
+		    //return quill.getHTML();
+    		// alert(btoa(quill.root.innerHTML));
+    		return btoa(quill.root.innerHTML);
+		}
+
+		function replaceAll(input, search, replacement) {
+    		return input.replace(new RegExp(search, 'g'), replacement);
+		}
+
+	</script>
+
+</body>
+
+</html>
+

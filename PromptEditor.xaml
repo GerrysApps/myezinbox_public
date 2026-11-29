@@ -1,0 +1,56 @@
+<UserControl x:Class="HardMail.PromptEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="White"
+             Width="450" Height="250">
+    <UserControl.Resources>
+        <!-- Style based on Authorize button in Settings.xaml: Background="#ccf3ff", Foreground="Black" -->
+        <Style x:Key="HardMailButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#ccf3ff"/>
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Style.Resources>
+                <Style TargetType="Border">
+                    <Setter Property="CornerRadius" Value="2"/>
+                </Style>
+            </Style.Resources>
+        </Style>
+    </UserControl.Resources>
+    
+    <Border Background="White" BorderBrush="LightGray" BorderThickness="1" Padding="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="AI Prompt" Grid.Row="0" Margin="0,0,0,12" FontSize="14" FontWeight="SemiBold" Foreground="#333"/>
+            
+            <TextBox x:Name="PromptTextBox" Grid.Row="1" 
+                     AcceptsReturn="True" 
+                     TextWrapping="Wrap" 
+                     VerticalScrollBarVisibility="Auto"
+                     Padding="8"
+                     BorderBrush="#eee"
+                     Background="#f9f9f9"
+                     FontSize="13"/>
+
+            <Grid Grid.Row="2" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Restore Default Prompt" Style="{StaticResource HardMailButtonStyle}" Click="RestoreDefault_Click" Opacity="0.7" ToolTip="Reset the Prompt to the default MyEzInbox Prompt"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Nah" Style="{StaticResource HardMailButtonStyle}" Click="Cancel_Click" IsCancel="True" ToolTip="Don't bother"/>
+                    <Button Content="Apply" Style="{StaticResource HardMailButtonStyle}" Click="Apply_Click" IsDefault="True" ToolTip="Process the email with AI..."/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

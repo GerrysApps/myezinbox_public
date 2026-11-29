@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../../MainToolbar.xaml" Link="MainToolbar.xaml" />
+    <Page Include="../../EmailTop.xaml" Link="EmailTop.xaml" />
+    <Page Include="../../EmailAccount.xaml" Link="EmailAccount.xaml" />
+    <Compile Include="../../MainToolbar.xaml.cs" Link="MainToolbar.xaml.cs" />
+    <Compile Include="../../EmailTop.xaml.cs" Link="EmailTop.xaml.cs" />
+    <Compile Include="../../EmailAccount.xaml.cs" Link="EmailAccount.xaml.cs" />
+    <Compile Include="../../Utils/IconImages.cs" Link="IconImages.cs" />
+    <Resource Include="../../images/*.png" Link="images/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

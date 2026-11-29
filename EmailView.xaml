@@ -1,0 +1,31 @@
+﻿<UserControl x:Class="HardMail.EmailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             mc:Ignorable="d"
+             KeyDown="EmailControlKeyDown"
+             d:DesignHeight="200"
+             d:DesignWidth="685"
+             xmlns:local="clr-namespace:HardMail">
+    <Grid Margin="0,0,0,2" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- do not set Height for email top -->
+        <local:EmailTop x:Name="_emailTop" VerticalAlignment="Stretch" Width="Auto" Grid.Row="0" Padding="6" Foreground="Red" BorderThickness="0" Height="Auto">
+        </local:EmailTop>
+
+        <!-- need border to separate emails in the list; -->
+        <Border x:Name="edgeBorder" BorderThickness="0,0,0,0.2" BorderBrush="DarkBlue" Grid.Row="1" Opacity="0.5" Background="White">
+            <!-- DockPanel is required to host the Hwnd-hosted WebView2 control: it uses LastChildFill to stretch fully, 
+                 ensures proper resizing, and forwards input/focus messages correctly to the native HWND -->
+            <DockPanel x:Name="edgeContainer" Background="White" Grid.Row="1" TextOptions.TextFormattingMode="Display" UseLayoutRounding="False" SnapsToDevicePixels="True"
+                    LastChildFill="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
