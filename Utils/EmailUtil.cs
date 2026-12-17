@@ -1,5 +1,9 @@
-﻿using MimeKit;
+using HtmlAgilityPack;
+using MimeKit;
+using MimeKit.Utils;
 using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace HardMail
@@ -57,6 +61,102 @@ namespace HardMail
             if (!string.IsNullOrEmpty(pkee.bcc))
                 return true;
             return false;
+        }
+
+        private static readonly Regex DataImageRegex = new Regex(
+            @"^data:(image/[a-zA-Z0-9.+-]+)(?:;[^;,]*)*;base64,(.+)$",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+
+        internal static void SetHtmlBodyWithInlineImages(BodyBuilder builder, string html)
+        {
+            if (string.IsNullOrEmpty(html) ||
+                html.IndexOf("data:image/", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                builder.HtmlBody = html;
+                return;
+            }
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var imgNodes = doc.DocumentNode.SelectNodes("//img[@src]");
+            if (imgNodes == null || imgNodes.Count == 0)
+            {
+                builder.HtmlBody = html;
+                return;
+            }
+
+            var cidByDataUri = new Dictionary<string, string>(StringComparer.Ordinal);
+            bool modified = false;
+            int imageIndex = 0;
+
+            foreach (var img in imgNodes)
+            {
+                string rawSrc = img.GetAttributeValue("src", null);
+                if (string.IsNullOrEmpty(rawSrc))
+                    continue;
+
+                string src = HtmlEntity.DeEntitize(rawSrc).Trim();
+                var match = DataImageRegex.Match(src);
+                if (!match.Success)
+                    continue;
+
+                if (cidByDataUri.TryGetValue(src, out string existingCid))
+                {
+                    img.SetAttributeValue("src", $"cid:{existingCid}");
+                    modified = true;
+                    continue;
+                }
+
+                try
+                {
+                    string mimeType = match.Groups[1].Value.ToLowerInvariant();
+                    string base64Data = Regex.Replace(match.Groups[2].Value, @"\s+", string.Empty);
+                    byte[] imageBytes = Convert.FromBase64String(base64Data);
+
+                    imageIndex++;
+                    string ext = GetImageExtension(mimeType);
+                    string fileName = $"image{imageIndex}.{ext}";
+
+                    var contentType = ContentType.Parse(mimeType);
+                    contentType.Name = fileName;
+
+                    var resource = builder.LinkedResources.Add(fileName, imageBytes, contentType);
+                    resource.ContentId = MimeUtils.GenerateMessageId();
+                    resource.ContentDisposition = new ContentDisposition(ContentDisposition.Inline)
+                    {
+                        FileName = fileName
+                    };
+                    if (resource is MimePart mimePart)
+                        mimePart.ContentTransferEncoding = ContentEncoding.Base64;
+
+                    cidByDataUri[src] = resource.ContentId;
+                    img.SetAttributeValue("src", $"cid:{resource.ContentId}");
+                    modified = true;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Instance.Error($"Failed to convert inline data URI image to CID attachment: {ex.Message}");
+                }
+            }
+
+            builder.HtmlBody = modified ? doc.DocumentNode.OuterHtml : html;
+        }
+
+        private static string GetImageExtension(string mimeType)
+        {
+            return mimeType switch
+            {
+                "image/jpeg" or "image/pjpeg" => "jpg",
+                "image/png" => "png",
+                "image/gif" => "gif",
+                "image/webp" => "webp",
+                "image/bmp" => "bmp",
+                "image/svg+xml" => "svg",
+                "image/x-icon" or "image/vnd.microsoft.icon" => "ico",
+                "image/tiff" => "tif",
+                _ => "img"
+            };
         }
     }
 }

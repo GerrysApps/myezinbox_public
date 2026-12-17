@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -481,7 +481,7 @@ namespace HardMail
             var builder = new BodyBuilder();
 
             builder.TextBody = pkee.text;
-            builder.HtmlBody = pkee.html;
+            EmailUtil.SetHtmlBodyWithInlineImages(builder, pkee.html);
 
             foreach (var a in pkee.attachments)
                 builder.Attachments.Add(a);

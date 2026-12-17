@@ -421,7 +421,7 @@ namespace HardMail
 
                 builder.TextBody = pkee.text;
                 // builder.HtmlBody = pkee.html != null && pkee.html.Length > 0 ? pkee.html : pkee.text;
-                builder.HtmlBody = pkee.html;
+                EmailUtil.SetHtmlBodyWithInlineImages(builder, pkee.html);
 
                 // Add the attachment to the email
                 foreach (var a in pkee.attachments)

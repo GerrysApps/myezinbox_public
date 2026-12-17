@@ -1,5 +1,5 @@
 #define MyAppName "myezinbox"
-#define MyAppVersion "20260620"
+#define MyAppVersion "20261217"
 #define MyAppPublisher "Avox Technologies LLC"
 #define MyAppURL "https://gerrysapps.com"
 #define MyAppExeName "myezinbox.exe"
