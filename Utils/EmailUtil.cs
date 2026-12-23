@@ -63,6 +63,205 @@ namespace HardMail
             return false;
         }
 
+        internal static List<string> SplitAddressEntries(string text, bool mergeUnquotedNames = false)
+        {
+            var rawParts = new List<string>();
+            if (string.IsNullOrWhiteSpace(text))
+                return rawParts;
+
+            bool inQuotes = false;
+            int angleDepth = 0;
+            int start = 0;
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '"' && (i == 0 || text[i - 1] != '\\'))
+                    inQuotes = !inQuotes;
+                else if (!inQuotes && c == '<')
+                    angleDepth++;
+                else if (!inQuotes && c == '>' && angleDepth > 0)
+                    angleDepth--;
+                else if (!inQuotes && angleDepth == 0 && (c == ',' || c == ';'))
+                {
+                    string part = text.Substring(start, i - start).Trim();
+                    if (part.Length > 0)
+                        rawParts.Add(part);
+                    start = i + 1;
+                }
+            }
+
+            string tail = text.Substring(start).Trim();
+            if (tail.Length > 0)
+                rawParts.Add(tail);
+
+            if (!mergeUnquotedNames || rawParts.Count < 2)
+                return rawParts;
+
+            // Merge legacy unquoted display names containing commas, e.g.:
+            // "Smith, John<john@example.com>" -> ["Smith", "John<john@example.com>"]
+            var merged = new List<string>();
+            var pendingPrefix = new List<string>();
+
+            foreach (var part in rawParts)
+            {
+                bool hasAngleEmail = HasAngleBracketEmail(part);
+                bool hasAt = part.IndexOf('@') >= 0;
+
+                if (!hasAt && part.IndexOf('<') < 0)
+                {
+                    pendingPrefix.Add(part);
+                }
+                else if (hasAngleEmail && pendingPrefix.Count > 0)
+                {
+                    pendingPrefix.Add(part);
+                    merged.Add(string.Join(", ", pendingPrefix));
+                    pendingPrefix.Clear();
+                }
+                else
+                {
+                    if (pendingPrefix.Count > 0)
+                    {
+                        merged.AddRange(pendingPrefix);
+                        pendingPrefix.Clear();
+                    }
+                    merged.Add(part);
+                }
+            }
+
+            if (pendingPrefix.Count > 0)
+                merged.AddRange(pendingPrefix);
+
+            return merged;
+        }
+
+        private static bool HasAngleBracketEmail(string text)
+        {
+            int lt = text.LastIndexOf('<');
+            int gt = text.LastIndexOf('>');
+            if (lt < 0 || gt <= lt)
+                return false;
+            int at = text.IndexOf('@', lt + 1, gt - lt - 1);
+            return at > lt + 1 && at < gt - 1;
+        }
+
+        internal static string ExtractEmailAddress(string entry)
+        {
+            if (string.IsNullOrWhiteSpace(entry))
+                return string.Empty;
+
+            string trimmed = entry.Trim();
+            int lt = trimmed.LastIndexOf('<');
+            int gt = trimmed.LastIndexOf('>');
+            string candidate = (lt >= 0 && gt > lt)
+                ? trimmed.Substring(lt + 1, gt - lt - 1).Trim()
+                : trimmed.Trim('"', '\'', ' ');
+
+            int at = candidate.IndexOf('@');
+            if (at <= 0 || at >= candidate.Length - 1)
+                return string.Empty;
+
+            return candidate;
+        }
+
+        internal static string FormatAddressForCompose(string entry)
+        {
+            if (string.IsNullOrWhiteSpace(entry))
+                return string.Empty;
+
+            string trimmed = entry.Trim();
+            int lt = trimmed.LastIndexOf('<');
+            int gt = trimmed.LastIndexOf('>');
+            if (lt > 0 && gt > lt)
+            {
+                string name = trimmed.Substring(0, lt).Trim();
+                string addrPart = trimmed.Substring(lt, gt - lt + 1).Trim();
+                bool alreadyQuoted = name.Length >= 2 && name[0] == '"' && name[name.Length - 1] == '"';
+                if (!alreadyQuoted && (name.IndexOf(',') >= 0 || name.IndexOf(';') >= 0))
+                    return $"\"{name.Replace("\"", "")}\"{addrPart}";
+            }
+
+            return trimmed;
+        }
+
+        internal static (string to, string cc) BuildReplyAllRecipients(PkeeMail original, params string[] selfAddresses)
+        {
+            if (original == null)
+                return (string.Empty, string.Empty);
+
+            var selfSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void AddSelf(string value)
+            {
+                foreach (var entry in SplitAddressEntries(value, mergeUnquotedNames: true))
+                {
+                    var email = ExtractEmailAddress(entry);
+                    if (!string.IsNullOrEmpty(email))
+                        selfSet.Add(email);
+                }
+            }
+
+            AddSelf(original.received_by);
+            if (selfAddresses != null)
+            {
+                foreach (var self in selfAddresses)
+                    AddSelf(self);
+            }
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var toList = new List<string>();
+            var ccList = new List<string>();
+
+            void Collect(string header, List<string> target)
+            {
+                foreach (var entry in SplitAddressEntries(header, mergeUnquotedNames: true))
+                {
+                    var email = ExtractEmailAddress(entry);
+                    if (string.IsNullOrEmpty(email))
+                        continue;
+                    if (selfSet.Contains(email))
+                        continue;
+                    if (seen.Add(email))
+                        target.Add(email);
+                }
+            }
+
+            Collect(original.from, toList);
+            Collect(original.to, toList);
+            Collect(original.cc, ccList);
+
+            // If filtering out self removed every recipient (e.g. an email to oneself),
+            // fall back to the original sender so To isn't left empty.
+            if (toList.Count == 0 && ccList.Count == 0 && !string.IsNullOrWhiteSpace(original.from))
+            {
+                foreach (var entry in SplitAddressEntries(original.from, mergeUnquotedNames: true))
+                {
+                    var email = ExtractEmailAddress(entry);
+                    if (!string.IsNullOrEmpty(email) && seen.Add(email))
+                        toList.Add(email);
+                }
+                if (toList.Count == 0)
+                    toList.Add(FormatAddressForCompose(original.from));
+            }
+
+            return (string.Join(", ", toList), string.Join(", ", ccList));
+        }
+
+        internal static void AddRecipients(InternetAddressList target, string addresses, Func<string, string> lookupName = null)
+        {
+            if (target == null || string.IsNullOrWhiteSpace(addresses))
+                return;
+
+            lookupName ??= addr => Reggy.GetStringValue($"{addr}.name");
+            foreach (var raw in SplitAddressEntries(addresses))
+            {
+                var addr = ExtractEmailAddress(raw);
+                if (string.IsNullOrEmpty(addr))
+                    continue;
+                string name = lookupName(addr);
+                target.Add(new MailboxAddress(name, addr));
+            }
+        }
+
         private static readonly Regex DataImageRegex = new Regex(
             @"^data:(image/[a-zA-Z0-9.+-]+)(?:;[^;,]*)*;base64,(.+)$",
             RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);

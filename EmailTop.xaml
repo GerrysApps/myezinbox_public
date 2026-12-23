@@ -79,7 +79,7 @@
         </StackPanel>
 
         <StackPanel Name="cmdStack" DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal">
-            <Button Name="ReplyButton" Padding="0" Margin="5,4,5,0" Background="Transparent" BorderThickness="0" BorderBrush="Transparent" ToolTip="   Reply   "
+            <Button Name="ReplyButton" Padding="0" Margin="5,4,5,0" Background="Transparent" BorderThickness="0" BorderBrush="Transparent" ToolTip="   Reply (Shift+Click: Reply All, Ctrl+Click: Forward)   "
                 MouseEnter="ButtonMouseEnter" MouseLeave="ButtonMouseLeave">
                 <Image x:Name="replyimage" Source="images/_reply.png" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center" Margin="0" RenderOptions.BitmapScalingMode="Fant" SnapsToDevicePixels="True" UseLayoutRounding="True" />
             </Button>

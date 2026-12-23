@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using OpenAI.Chat;
 using System.ClientModel;
+using System.ClientModel.Primitives;
 using OpenAI;
 
 namespace HardMail
@@ -25,13 +26,117 @@ Ensure the tone is professional, courteous, and polite.
 Preserve the writer’s original voice and personality.
 Do not add your own comments";
 
+        public class OpenRouterModelOption
+        {
+            public string Id { get; set; }
+            public string DisplayName { get; set; }
+            public bool IsFree { get; set; }
+            public override string ToString() => DisplayName;
+        }
+
+        internal const int OpenRouterProviderIndex = 3;
+        internal const string DefaultOpenRouterModel = "openrouter/auto";
+        internal const string CustomModelId = "custom";
+
+        internal static readonly List<OpenRouterModelOption> OpenRouterModels = new List<OpenRouterModelOption>
+        {
+            new OpenRouterModelOption { Id = "openrouter/auto", DisplayName = "Auto (Paid — Best Available)", IsFree = false },
+            new OpenRouterModelOption { Id = "openai/gpt-5-mini", DisplayName = "OpenAI: GPT-5 Mini (Paid)", IsFree = false },
+            new OpenRouterModelOption { Id = "openai/gpt-4o-mini", DisplayName = "OpenAI: GPT-4o Mini (Paid)", IsFree = false },
+            new OpenRouterModelOption { Id = "google/gemini-2.5-flash", DisplayName = "Google: Gemini 2.5 Flash (Paid)", IsFree = false },
+            new OpenRouterModelOption { Id = "google/gemini-2.5-flash-lite", DisplayName = "Google: Gemini 2.5 Flash Lite (Paid — Low Cost)", IsFree = false },
+            new OpenRouterModelOption { Id = "anthropic/claude-haiku-4.5", DisplayName = "Anthropic: Claude Haiku 4.5 (Paid)", IsFree = false },
+            new OpenRouterModelOption { Id = "deepseek/deepseek-chat", DisplayName = "DeepSeek: DeepSeek Chat (Paid — Low Cost)", IsFree = false },
+            new OpenRouterModelOption { Id = "openrouter/free", DisplayName = "Auto (Free — Rate-Limited)", IsFree = true },
+            new OpenRouterModelOption { Id = CustomModelId, DisplayName = "Custom Model...", IsFree = false },
+        };
+
+        private sealed class OpenRouterHeadersPolicy : PipelinePolicy
+        {
+            public override void Process(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+            {
+                AddHeaders(message);
+                ProcessNext(message, pipeline, currentIndex);
+            }
+
+            public override ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+            {
+                AddHeaders(message);
+                return ProcessNextAsync(message, pipeline, currentIndex);
+            }
+
+            private static void AddHeaders(PipelineMessage message)
+            {
+                message.Request.Headers.Set("HTTP-Referer", "https://gerrysapps.com/myezinbox");
+                message.Request.Headers.Set("X-Title", "myezinbox");
+            }
+        }
+
         private readonly ChatClient _client;
         private readonly string _model = "gpt-5-mini";
+        private readonly string _activeModel;
+
+        internal string ActiveModel => _activeModel;
 
         private static string _cachedLocalModel = null;
         internal static string LocalModel => _cachedLocalModel;
 
+        internal static string GetSelectedModel()
+        {
+            string selected = Reggy.GetStringValue("openrouter.model");
+            if (string.IsNullOrWhiteSpace(selected))
+            {
+                return DefaultOpenRouterModel;
+            }
+
+            selected = selected.Trim();
+            if (string.Equals(selected, CustomModelId, StringComparison.OrdinalIgnoreCase))
+            {
+                string custom = Reggy.GetStringValue("openrouter.custom_model")?.Trim();
+                return string.IsNullOrEmpty(custom) ? string.Empty : custom;
+            }
+
+            return selected;
+        }
+
         internal AiService()
+        {
+            _activeModel = GetSelectedModel();
+            _client = CreateClient();
+        }
+
+        private ChatClient CreateClient()
+        {
+            if (string.IsNullOrEmpty(_activeModel))
+            {
+                return null;
+            }
+
+            string tmp = "HardMailAI";
+            Codec codec = new Codec($"{tmp}.apikey");
+
+            string encrypted = Reggy.GetStringValue($"apikey.{OpenRouterProviderIndex}");
+            if (string.IsNullOrEmpty(encrypted))
+            {
+                return null; // Leaves _client = null (will throw clear error on use)
+            }
+
+            string decrypted = codec.Decrypt(encrypted);
+            if (string.IsNullOrEmpty(decrypted))
+            {
+                return null;
+            }
+
+            OpenAIClientOptions oops = new OpenAIClientOptions
+            {
+                Endpoint = new Uri("https://openrouter.ai/api/v1")
+            };
+            oops.AddPolicy(new OpenRouterHeadersPolicy(), PipelinePosition.PerCall);
+            ApiKeyCredential openrouterk = new ApiKeyCredential(decrypted);
+            return new ChatClient(_activeModel, openrouterk, oops);
+        }
+
+        private ChatClient CreateClient_old()
         {
             string tmp = "HardMailAI";
             Codec codec = new Codec($"{tmp}.apikey");
@@ -50,7 +155,7 @@ Do not add your own comments";
                 encrypted = Reggy.GetStringValue($"apikey.{selected}");
                 if (string.IsNullOrEmpty(encrypted))
                 {
-                    return; // Leaves _client = null (will throw clear error on use)
+                    return null; // Leaves _client = null (will throw clear error on use)
                 }
             }
 
@@ -67,13 +172,11 @@ Do not add your own comments";
             switch (selected)
             {
                 case 0: // ChatGPT
-                    _client = new ChatClient(model: modelName, codec.Decrypt(encrypted));
-                    break;
+                    return new ChatClient(model: modelName, codec.Decrypt(encrypted));
                 case 1: // DeepSeek
                     oops.Endpoint = new Uri("https://api.deepseek.com/v1");
                     ApiKeyCredential deepseek = new ApiKeyCredential(codec.Decrypt(encrypted));
-                    _client = new ChatClient(modelName, deepseek, oops);
-                    break;
+                    return new ChatClient(modelName, deepseek, oops);
                 case 2: // Jan.ai / Custom
                     string localUrl = Reggy.GetStringValue("janaiserverurl");
                     if (string.IsNullOrEmpty(localUrl))
@@ -82,20 +185,25 @@ Do not add your own comments";
                     }
                     oops.Endpoint = new Uri(localUrl);
                     ApiKeyCredential janai = new ApiKeyCredential("nokey4u");
-                    _client = new ChatClient(modelName, janai, oops);
-                    break;
+                    return new ChatClient(modelName, janai, oops);
                 case 3: // OpenRouter Free
                     oops.Endpoint = new Uri("https://openrouter.ai/api/v1");
                     ApiKeyCredential openrouterk = new ApiKeyCredential(codec.Decrypt(encrypted));
-                    _client = new ChatClient(modelName, openrouterk, oops);
-                    break;
+                    return new ChatClient(modelName, openrouterk, oops);
             }
+
+            return null;
+        }
+
+        internal static Task<AiService> CreateAsync()
+        {
+            return Task.FromResult(new AiService());
         }
 
         /// <summary>
         /// Creates an AiService, discovering the local model first if needed.
         /// </summary>
-        internal static async Task<AiService> CreateAsync()
+        internal static async Task<AiService> CreateAsync_old()
         {
             if (_cachedLocalModel == null)
             {
@@ -114,16 +222,35 @@ Do not add your own comments";
         {
             if (_client == null)
             {
-                throw new InvalidOperationException("AI service is not configured. Please check your API key in Settings.");
+                if (string.IsNullOrEmpty(_activeModel))
+                {
+                    throw new InvalidOperationException("No OpenRouter model is configured. Please select a model or enter a custom model ID in Settings.");
+                }
+                throw new InvalidOperationException("AI service is not configured. Please check your OpenRouter API key in Settings.");
             }
 
-            ChatCompletion completion = await _client.CompleteChatAsync(messages);
-            if (completion == null || completion.Content == null || completion.Content.Count < 1)
+            try
             {
-                return failMessage;
-            }
+                ChatCompletion completion = await _client.CompleteChatAsync(messages);
+                if (completion == null || completion.Content == null || completion.Content.Count < 1)
+                {
+                    return failMessage;
+                }
 
-            return Util.CleanChatResponse(completion.Content[0].Text);
+                return Util.CleanChatResponse(completion.Content[0].Text);
+            }
+            catch (ClientResultException ex)
+            {
+                if (ex.Status == 402)
+                {
+                    throw new InvalidOperationException($"OpenRouter returned 402 (Insufficient credits) for '{_activeModel}'. Add credits at openrouter.ai or select Auto (Free) in Settings.", ex);
+                }
+                if (ex.Status == 429)
+                {
+                    throw new InvalidOperationException($"OpenRouter rate-limited '{_activeModel}' (429). Try again shortly or choose a paid model in Settings.", ex);
+                }
+                throw new InvalidOperationException($"OpenRouter error ({ex.Status}) for '{_activeModel}': {ex.Message}", ex);
+            }
         }
 
         internal async Task<string> ProcessEmail(string content, string customPrompt = null)
@@ -162,7 +289,7 @@ Do not add your own comments";
 
             try
             {
-                return await CallChatClientAsync(messages, "Sorry, ChatGPT failed to process the email");
+                return await CallChatClientAsync(messages, "Sorry, AI failed to process the email");
             }
             catch (Exception ex)
             {

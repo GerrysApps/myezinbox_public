@@ -168,12 +168,16 @@ namespace HardMail
             object theirPublicKey = Reggy.GetStringValue($"{EmailUtil.Raw(_pkee.to)}.public"); // returns null if doesn't exist // TODO does not support multiple emails
 
 
-            // cannot encrypt unless we have exchanged public keys
+            // cannot encrypt unless we have exchanged public keys (single recipient only)
             // TODO pull their public key off incoming email or send them a key-only email
+            bool singleRecipient = !string.IsNullOrEmpty(_pkee.to)
+                && !_pkee.to.Contains(',')
+                && string.IsNullOrEmpty(_pkee.cc)
+                && string.IsNullOrEmpty(_pkee.bcc);
             var wehavetheirpubkey = theirPublicKey != null && (theirPublicKey as string).Length > 10;
 
 
-            if (enabled && wehavetheirpubkey && myPublicKey != null && myPrivateKey != null) // && !string.IsNullOrEmpty(theirPublicKey as string))
+            if (enabled && singleRecipient && wehavetheirpubkey && myPublicKey != null && myPrivateKey != null) // && !string.IsNullOrEmpty(theirPublicKey as string))
             {
                 // go ahead an encrypted it
                 var subject = _pkee.subject;

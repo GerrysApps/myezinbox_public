@@ -35,6 +35,7 @@ namespace HardMail
                 RefreshBookImage();
                 RefreshRobotImage();
             };
+            SizeChanged += (_, _) => UpdateComposeAddressWidths();
             Unloaded += (_, _) => SetAIBusy(false);
             LabelButton.ContextMenuOpening += (_, _) => PopulateLabelContextMenu(LabelContextMenu);
             LabelContextMenu.Closed += (_, _) =>
@@ -225,6 +226,9 @@ namespace HardMail
                     else
                         tip = $"{spaces}To: {mail.to}\n{spaces}Received by: {mail.received_by}\n";
 
+                    if (!string.IsNullOrEmpty(mail.cc))
+                        tip += $"{spaces}Cc: {mail.cc}\n";
+
                     tbToFromEmail.ToolTip = $"{tip}{from}{attaches}{spaces}";
 
 
@@ -251,7 +255,8 @@ namespace HardMail
                 string address;
                 Util.getNameEmail(mail.to, out address, out name);
                 tbToFromEmail.Text = Truncate(mail.to, 32); // _newTextbox(address); // TODO ffff now it can be really long...
-                tbToFromEmail.ToolTip = $"{spaces}To: {address}\n{spaces}From: {mail.from}{attaches}{spaces}";
+                string ccTip = string.IsNullOrEmpty(mail.cc) ? string.Empty : $"\n{spaces}Cc: {mail.cc}";
+                tbToFromEmail.ToolTip = $"{spaces}To: {mail.to}{ccTip}\n{spaces}From: {mail.from}{attaches}{spaces}";
             }
 
             if (!mail.read && !mail.sent)
@@ -290,7 +295,7 @@ namespace HardMail
             return str.Substring(i + 1, j - i - 1);
         }
 
-        internal void Compose(PkeeMail reply)
+        internal void Compose(PkeeMail reply, bool forward = false, bool replyAll = false, string replyTo = null, string replyCc = null)
         {
             _compose = reply == null;
             _reply = !_compose;
@@ -317,6 +322,7 @@ namespace HardMail
             ccStack.Visibility = System.Windows.Visibility.Visible;
 
             _tbSubject.ToolTip = null;
+            tbToFromEmail.ToolTip = "   Add a comma between addresses   ";
 
             if (!_reply)
                 Abunchofworktosizethesubjecttextbox();
@@ -327,11 +333,37 @@ namespace HardMail
             // aug 14 ffffing _tbSubject.Margin = new Thickness(2, 4, 0, 0);
 
             if (reply != null)
-                tbToFromEmail.Text = reply.from;
+            {
+                if (forward)
+                {
+                    tbToFromEmail.Text = string.Empty;
+                    tbToCCEmail.Text = string.Empty;
+                }
+                else if (replyAll)
+                {
+                    tbToFromEmail.Text = replyTo ?? string.Empty;
+                    tbToCCEmail.Text = replyCc ?? string.Empty;
+                }
+                else
+                {
+                    tbToFromEmail.Text = replyTo ?? reply.from;
+                    tbToCCEmail.Text = string.Empty;
+                }
+            }
+
+            UpdateComposeAddressWidths();
 
             tbToCCEmail.BorderThickness =
             tbToFromEmail.BorderThickness =
             _tbSubject.BorderThickness = new Thickness(0.2); // now the ffffing margin is off!
+        }
+
+        private void UpdateComposeAddressWidths()
+        {
+            if ((!_compose && !_reply) || ActualWidth <= 0)
+                return;
+            tbToFromEmail.MaxWidth = Math.Max(150, ActualWidth * 0.25);
+            tbToCCEmail.MaxWidth = Math.Max(120, ActualWidth * 0.20);
         }
 
         private void Abunchofworktosizethesubjecttextbox()
@@ -375,23 +407,21 @@ namespace HardMail
         // TODO don't check here?, check somewhere else
         internal string _getTo(int whichlist, bool cancel)
         {
-            // TODO not dont with cc
-            string[] emails;
+            if (whichlist != 0 && whichlist != 1)
+                return string.Empty;
 
-            if (whichlist == 0)
-                emails = String2Array(this.tbToFromEmail.Text);
-            else
-                emails = String2Array(this.tbToCCEmail.Text);
+            var emails = EmailUtil.SplitAddressEntries(whichlist == 0 ? this.tbToFromEmail.Text : this.tbToCCEmail.Text);
 
             string list = string.Empty;
-            for (int i = 0; i < emails.Length; i++)
+            for (int i = 0; i < emails.Count; i++)
             {
-                if (string.IsNullOrEmpty(emails[i]))
+                if (string.IsNullOrWhiteSpace(emails[i]))
                     continue;
                 object obj = EmailUtil.FixEmail(emails[i].Trim());
-                if (obj == null && !cancel)
+                if (obj == null)
                 {
-                    MessageBox.Show($"Problem with email \"{emails[i].ToLower().Trim()}\", ignorning");
+                    if (!cancel)
+                        MessageBox.Show($"Problem with email \"{emails[i].ToLower().Trim()}\", ignoring");
                     // TODO need this to fail 
                     continue;
                 }
@@ -586,6 +616,8 @@ namespace HardMail
         // isn't this the same as SetFrom
         internal string FromFrom(string from)
         {
+            if (string.IsNullOrEmpty(from) || FromComboBox.ItemsSource == null)
+                return From();
             foreach (Mailbox item in FromComboBox.ItemsSource)
             {
                 if (item.Name.ToLower().Equals(from.ToLower()))

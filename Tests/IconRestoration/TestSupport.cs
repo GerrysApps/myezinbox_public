@@ -32,6 +32,7 @@ namespace HardMail
         internal string subject = "Example message";
         internal string from = "sender@example.test";
         internal string to = "test@example.test";
+        internal string cc = "";
         internal string received_by = "test@example.test";
         internal string folder = "Inbox";
         internal string text = new('a', 512);
@@ -62,6 +63,10 @@ namespace HardMail
     {
         internal static string Strip(string value) => value;
         internal static object FixEmail(string value) => value;
+        internal static List<string> SplitAddressEntries(string value, bool mergeUnquotedNames = false) =>
+            string.IsNullOrWhiteSpace(value)
+                ? new List<string>()
+                : new List<string>(value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 
     internal static class HATHelper

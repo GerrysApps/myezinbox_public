@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -64,6 +64,10 @@ namespace HardMail
             key = "apikey.3";
             settings.Key2Value.Add(key, regkey.GetValue(key, string.Empty) as string);
             key = "apikey.4";
+            settings.Key2Value.Add(key, regkey.GetValue(key, string.Empty) as string);
+            key = "openrouter.model";
+            settings.Key2Value.Add(key, regkey.GetValue(key, string.Empty) as string);
+            key = "openrouter.custom_model";
             settings.Key2Value.Add(key, regkey.GetValue(key, string.Empty) as string);
 
             //string tmp = "HardMailAI";
@@ -231,6 +235,10 @@ namespace HardMail
             key = "apikey.3";
             _Import(key, regkey, existing.Key2Value, settings.Key2Value);
             key = "apikey.4";
+            _Import(key, regkey, existing.Key2Value, settings.Key2Value);
+            key = "openrouter.model";
+            _Import(key, regkey, existing.Key2Value, settings.Key2Value);
+            key = "openrouter.custom_model";
             _Import(key, regkey, existing.Key2Value, settings.Key2Value);
 
             key = "email.check.minutes";

@@ -34,47 +34,85 @@
         </Expander>
 
         <!-- AI Settings -->
-        <Expander Header="AI Setup and API Keys" Margin="0 10 0 0">
+        <Expander Header="AI Setup and API Key" Margin="0 10 0 0">
             <GroupBox>
                 <Grid>
                     <StackPanel Visibility="Visible" LostFocus="SetupControlLostFocus" Margin="0" MinWidth="400" Orientation="Vertical" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
-                        <TextBlock x:Name="ApiCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                        <TextBlock x:Name="ApiCredTextblock" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
                             <TextBlock.Inlines>
                                 <Hyperlink Click="OpenChatGPTLink">Visit OpenAI to create your API credentials</Hyperlink>
                             </TextBlock.Inlines>
                         </TextBlock>
-                        <TextBlock x:Name="DeepCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                        <TextBlock x:Name="DeepCredTextblock" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
                             <TextBlock.Inlines>
                                 <Hyperlink Click="OpenDeepLink">Visit DeepSeek to create your API credentials</Hyperlink>
                             </TextBlock.Inlines>
                         </TextBlock>
-                        <TextBlock x:Name="JanCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                        <TextBlock x:Name="JanCredTextblock" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
                             <TextBlock.Inlines>
                                 <Hyperlink Click="OpenJanAILink">Check out Jan.ai for free, private, and local AI</Hyperlink> (requires beefy computer)
                             </TextBlock.Inlines>
                         </TextBlock>
-                        <TextBlock x:Name="OpenRouterCredTextblock" VerticalAlignment="Center" Margin="0,3,0,4" Padding="0">
+                        <TextBlock x:Name="OpenRouterCredTextblock" VerticalAlignment="Center" Margin="0,3,0,6" Padding="0">
                             <TextBlock.Inlines>
-                                <Hyperlink Click="OpenRouterLink">Visit OpenRouter to create your free API credentials</Hyperlink>
+                                <Hyperlink Click="OpenRouterLink">Visit OpenRouter to create your API credentials</Hyperlink>
+                                <Run Text="   |   " Foreground="Gray" />
+                                <Hyperlink Click="OpenOpenRouterModelsLink">Browse OpenRouter models</Hyperlink>
                             </TextBlock.Inlines>
                         </TextBlock>
 
-                        <StackPanel Orientation="Horizontal">
-                            <Label Margin="0" Padding="0,0,3,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" FontWeight="Bold">Provider:</Label>
-                            <ComboBox x:Name="_apiPicker" HorizontalAlignment="Stretch" SelectedIndex="0" VerticalAlignment="Stretch" VerticalContentAlignment="Center">
-                                <ComboBoxItem Content="OpenAI" />
-                                <ComboBoxItem Content="DeepSeek" />
-                                <ComboBoxItem Content="Jan.AI / Custom" />
-                                <ComboBoxItem Content="OpenRouter Free" />
-                            </ComboBox>
-                            <Label x:Name="_apikeyLabel" FontWeight="Bold">API Key:</Label>
-                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0">
+                        <Grid Margin="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Hidden legacy provider picker controls -->
+                            <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Visibility="Collapsed">
+                                <Label x:Name="_providerLabel" Visibility="Collapsed" Margin="0" Padding="0,0,3,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" FontWeight="Bold">Provider:</Label>
+                                <ComboBox x:Name="_apiPicker" Visibility="Collapsed" HorizontalAlignment="Stretch" SelectedIndex="3" VerticalAlignment="Stretch" VerticalContentAlignment="Center">
+                                    <ComboBoxItem Content="OpenAI" Visibility="Collapsed" IsEnabled="False" />
+                                    <ComboBoxItem Content="DeepSeek" Visibility="Collapsed" IsEnabled="False" />
+                                    <ComboBoxItem Content="Jan.AI / Custom" Visibility="Collapsed" IsEnabled="False" />
+                                    <ComboBoxItem Content="OpenRouter Free" />
+                                </ComboBox>
+                            </StackPanel>
+
+                            <Label Grid.Row="0" Grid.Column="0" x:Name="_apikeyLabel" Padding="0,0,8,0" Margin="0,0,0,4" VerticalContentAlignment="Center" FontWeight="Bold">OpenRouter API Key:</Label>
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,4">
                                 <PasswordBox x:Name="_apiKey" PasswordChar="●" MinHeight="24" MinWidth="300" MaxWidth="900"
                                  HorizontalAlignment="Stretch" VerticalContentAlignment="Center" LostFocus="_apiKeyLostFocus" />
                                 <TextBox x:Name="_uri" Visibility="Collapsed" VerticalContentAlignment="Center" Margin="5,0,0,0" MinHeight="24" MinWidth="300" 
                                  MaxWidth="900" LostFocus="_uriLostFocus">http://127.0.0.1:1337/v1</TextBox>
                             </StackPanel>
-                        </StackPanel>
+
+                            <Label Grid.Row="1" Grid.Column="0" x:Name="_modelLabel" Padding="0,0,8,0" Margin="0,0,0,4" VerticalContentAlignment="Center" FontWeight="Bold">Model:</Label>
+                            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="_modelPicker" MinHeight="24" MinWidth="300" MaxWidth="420" HorizontalAlignment="Left"
+                                      VerticalContentAlignment="Center" Margin="0,0,0,4" DisplayMemberPath="DisplayName" />
+
+                            <Label Grid.Row="2" Grid.Column="0" x:Name="_customModelLabel" Visibility="Collapsed" Padding="0,0,8,0" Margin="0,0,0,4" VerticalContentAlignment="Center" FontWeight="Bold">Custom Model ID:</Label>
+                            <Grid Grid.Row="2" Grid.Column="1" x:Name="_customModelContainer" Visibility="Collapsed" Margin="0,0,0,4" HorizontalAlignment="Left" MinWidth="300" MaxWidth="420">
+                                <TextBox x:Name="_customModelTextbox" MinHeight="24" VerticalContentAlignment="Center" Padding="3,0,3,0"
+                                         ToolTip="Enter any OpenRouter model ID, e.g. openai/gpt-5-mini or anthropic/claude-sonnet-4.5" />
+                                <TextBlock Margin="6,0,0,0" IsHitTestVisible="False" Text="e.g. anthropic/claude-sonnet-4.5" VerticalAlignment="Center" Foreground="DarkGray">
+                                    <TextBlock.Style>
+                                        <Style TargetType="{x:Type TextBlock}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=_customModelTextbox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
 
                         <Grid Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
@@ -110,30 +148,30 @@
                             <Label x:Name="TermsLabel" FontWeight="Bold" Margin="0,8,0,0" Padding="0">Terms of Use</Label>
                             <CheckBox x:Name="Agree2" Checked="Agree2Checked" Unchecked="Agree2Unchecked" Margin="3,6,0,0" Padding="0,-3,0,0" HorizontalAlignment="Left">
                                 <TextBlock x:Name="Agree2TextBlock" TextWrapping="Wrap" Margin="3,0,0,0">
-                                 Data Sharing: By your request, myezinbox securely shares content with your chosen AI provider (a third-party service). 
+                                 Data Sharing: By your request, myezinbox securely shares content with OpenRouter (a third-party AI service).
                                  By doing so, you consent to the transmission of this content for AI processing.
                                 </TextBlock>
                             </CheckBox>
                             <CheckBox x:Name="Agree3" Checked="Agree3Checked" Unchecked="Agree3Unchecked" Margin="3,6,0,0" Padding="0,-3,0,0" HorizontalAlignment="Left">
                                 <TextBlock x:Name="Agree3TextBlock" TextWrapping="Wrap" Margin="3,0,0,0">
-                                 Key Usage: By entering your API key you grant myezinbox permission to use the key for interactions with the providers AI model
+                                 Key Usage: By entering your OpenRouter API key, you grant myezinbox permission to use the key for interactions with OpenRouter's AI models.
                                 </TextBlock>
                             </CheckBox>
                             <CheckBox x:Name="Agree1" Checked="Agree1Checked" Unchecked="Agree1Unchecked" Margin="3,6,0,0" Padding="0,-3,0,0" HorizontalAlignment="Left">
                                 <TextBlock x:Name="Agree1TextBlock" TextWrapping="Wrap" MaxWidth="999" Margin="3,0,0,0">
-                                 Costs: Use of the API incurs a cost. By requesting your data be processed by AI
-                                 you acknowledge and accept any charges that apply.
+                                 Costs: Using paid models through OpenRouter incurs charges on your OpenRouter account.
+                                 By requesting your data be processed by AI, you acknowledge and accept any charges that apply.
                                 </TextBlock>
                             </CheckBox>
                             <Label FontWeight="Bold" Margin="0,3,0,3" Padding="0">
                                 <TextBlock x:Name="AgreeAllTextBlock" TextWrapping="Wrap">
-                                 Check the three boxes above to accept the terms. 
-                                 Your use of myezinbox with the API signifies your continued acceptance of these terms.
+                                 Check the three boxes above to accept the terms.
+                                 Your use of myezinbox with OpenRouter signifies your continued acceptance of these terms.
                                 </TextBlock>
                             </Label>
                         </StackPanel>
 
-                        <Label Margin="0" Padding="0,3,0,3" FontWeight="SemiBold" x:Name="AISelectionNotice" Visibility="Collapsed"></Label>
+                        <Label Margin="0" Padding="0,3,0,3" FontWeight="SemiBold" x:Name="AISelectionNotice" Visibility="Visible">OpenRouter automatically routes to a reliable paid model for each request.</Label>
 
                         <!-- Local API -->
                         <!-- 

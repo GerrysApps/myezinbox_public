@@ -21,7 +21,7 @@ namespace HardMail
         public static string _copyright = "Copyright (c) 2023 - 2026 GerrysApps.com All rights reserved";
 
         internal static MainWindow Instance;
-        internal static string _currentversion = "20261008";
+        internal static string _currentversion = "20261222";
 
         internal TopBarWindow _topbarWindow = new TopBarWindow();
 

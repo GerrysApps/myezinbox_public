@@ -143,10 +143,12 @@ namespace HardMail
 
         protected void ReplyButtonClick(object sender, RoutedEventArgs e)
         {
+            ModifierKeys modifiers = Keyboard.Modifiers;
             HideButtonClickAsync(sender, e);
 
-            bool forward = Keyboard.Modifiers == ModifierKeys.Control;
-            _listParent.Compose(_pkee, forward); // ffff  this._pkee);
+            bool forward = modifiers == ModifierKeys.Control;
+            bool replyAll = modifiers == ModifierKeys.Shift;
+            _listParent.Compose(_pkee, forward, replyAll); // ffff  this._pkee);
         }
 
         protected async void AIButtonClick(object sender, RoutedEventArgs e)
@@ -578,7 +580,7 @@ namespace HardMail
             return _pkee;
         }
 
-        internal async void Compose(PkeeMail reply = null!, bool forward = false)
+        internal async void Compose(PkeeMail reply = null!, bool forward = false, bool replyAll = false)
         {
             _pkee = new PkeeMail();
             var compose = reply == null;
@@ -609,8 +611,24 @@ namespace HardMail
                     horline = string.Empty;
                 }
 
-                _pkee.to = forward ? string.Empty : reply.to;
                 _pkee.from = _emailTop.FromFrom(reply.received_by);
+                if (forward)
+                {
+                    _pkee.to = string.Empty;
+                    _pkee.cc = string.Empty;
+                }
+                else if (replyAll)
+                {
+                    var (to, cc) = EmailUtil.BuildReplyAllRecipients(reply, _pkee.from, _emailTop.From());
+                    _pkee.to = to;
+                    _pkee.cc = cc;
+                }
+                else
+                {
+                    _pkee.to = EmailUtil.FormatAddressForCompose(reply.from);
+                    _pkee.cc = string.Empty;
+                }
+
                 var pref = forward ? "fwd: " : "re: ";
                 _pkee.subject = pref + reply.subject;
 
@@ -648,7 +666,7 @@ namespace HardMail
 
             _pkee.date = DateTime.Now;
             _emailTop.lbDate.Content = _pkee.date.ToShortDateString() + " " + _pkee.date.ToShortTimeString();
-            _emailTop.Compose(reply);
+            _emailTop.Compose(reply, forward, replyAll, _pkee.to, _pkee.cc);
             _emailTop.fromPanel.Visibility = Visibility.Visible;
             _emailTop.tbToFromEmail.Focus(); //    TODO doesn't work
             edgeContainer.Visibility = Visibility.Visible; // before or after create?????????????????

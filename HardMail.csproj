@@ -285,15 +285,15 @@
   <ItemGroup>
     <PackageReference Include="Azure.ResourceManager.ArtifactSigning" Version="1.1.0-beta.1" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.8.0-beta.349" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
-    <PackageReference Include="MailKit" Version="5.1.1" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.13.2" />
+    <PackageReference Include="MailKit" Version="5.2.0" />
     <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
-    <PackageReference Include="MimeKit" Version="5.1.1" />
+    <PackageReference Include="MimeKit" Version="5.2.0" />
     <PackageReference Include="Newtonsoft.Json" Version="14.0.1-beta2" />
     <PackageReference Include="OpenAI" Version="2.15.0" />
     <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119" />
-    <PackageReference Include="YamlDotNet" Version="18.1.1" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="mailbox.ico">

@@ -469,14 +469,9 @@ namespace HardMail
             var email = new MimeMessage();
             email.From.Add(new MailboxAddress(name, pkee.from));
 
-            var tos = pkee.to.Split(',');
-            foreach (var to in tos)
-            {
-                name = Reggy.GetStringValue($"{to}.name");
-                email.To.Add(new MailboxAddress(name, to));
-            }
-
-            // TODO cc, bcc
+            EmailUtil.AddRecipients(email.To, pkee.to);
+            EmailUtil.AddRecipients(email.Cc, pkee.cc);
+            EmailUtil.AddRecipients(email.Bcc, pkee.bcc);
             email.Subject = pkee.subject;
             var builder = new BodyBuilder();
 

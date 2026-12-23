@@ -82,9 +82,6 @@ namespace HardMail
             AIFromFilterTextbox.Text = Util.GetString(Reggy.GetStringValue("aifromfilter"));
             AIToFilterTextbox.Text = Util.GetString(Reggy.GetStringValue("aitofilter"));
 
-            string localUrl = Reggy.GetStringValue("janaiserverurl");
-            _uri.Text = string.IsNullOrEmpty(localUrl) ? "http://127.0.0.1:1337/v1" : localUrl;
-
             Agree1.IsChecked = Reggy.GetBoolValue("agree1");
             Agree2.IsChecked = Reggy.GetBoolValue("agree2");
             Agree3.IsChecked = Reggy.GetBoolValue("agree3");
@@ -98,6 +95,119 @@ namespace HardMail
             MinutesTextbox.Text = xyz.ToString();
 
             MinutesTextbox.TextChanged += MinutesTextboxTextChanged;
+
+            InitAISettings();
+            InitFonts();
+            InitLabels();
+        }
+
+        private void InitAISettings()
+        {
+            int selected = AiService.OpenRouterProviderIndex;
+            _apiPicker.SelectedIndex = selected;
+            AISelectionChanged(selected);
+
+            string tmp = "HardMailAI";
+            var codec = new Codec($"{tmp}.apikey");
+            var encrypted = Reggy.GetStringValue($"apikey.{selected}");
+            _apiKey.Password = string.IsNullOrEmpty(encrypted) ? string.Empty : (codec.Decrypt(encrypted) ?? string.Empty);
+
+            InitModelPicker();
+        }
+
+        private void InitModelPicker()
+        {
+            _modelPicker.SelectionChanged -= _modelPickerSelectionChanged;
+            _customModelTextbox.TextChanged -= _customModelTextboxTextChanged;
+
+            _modelPicker.ItemsSource = AiService.OpenRouterModels;
+
+            string savedModel = Reggy.GetStringValue("openrouter.model");
+            string savedCustom = Reggy.GetStringValue("openrouter.custom_model") ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(savedModel))
+            {
+                savedModel = AiService.DefaultOpenRouterModel;
+            }
+
+            int matchIndex = AiService.OpenRouterModels.FindIndex(m =>
+                string.Equals(m.Id, savedModel.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (matchIndex >= 0)
+            {
+                _modelPicker.SelectedIndex = matchIndex;
+                _customModelTextbox.Text = savedCustom;
+            }
+            else
+            {
+                int customIndex = AiService.OpenRouterModels.FindIndex(m => m.Id == AiService.CustomModelId);
+                _modelPicker.SelectedIndex = customIndex >= 0 ? customIndex : 0;
+                _customModelTextbox.Text = savedModel.Trim();
+            }
+
+            UpdateCustomModelVisibility();
+            UpdateModelNotice();
+
+            _modelPicker.SelectionChanged += _modelPickerSelectionChanged;
+            _customModelTextbox.TextChanged += _customModelTextboxTextChanged;
+        }
+
+        private void _modelPickerSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_modelPicker.SelectedItem is AiService.OpenRouterModelOption option)
+            {
+                Reggy.SetValue("openrouter.model", option.Id);
+                UpdateCustomModelVisibility();
+                UpdateModelNotice();
+            }
+        }
+
+        private void _customModelTextboxTextChanged(object sender, TextChangedEventArgs e)
+        {
+            Reggy.SetValue("openrouter.custom_model", _customModelTextbox.Text.Trim());
+            UpdateModelNotice();
+        }
+
+        private void UpdateCustomModelVisibility()
+        {
+            bool isCustom = _modelPicker.SelectedItem is AiService.OpenRouterModelOption option &&
+                            string.Equals(option.Id, AiService.CustomModelId, StringComparison.OrdinalIgnoreCase);
+            var visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
+            _customModelLabel.Visibility = visibility;
+            _customModelContainer.Visibility = visibility;
+        }
+
+        private void UpdateModelNotice()
+        {
+            if (_modelPicker.SelectedItem is not AiService.OpenRouterModelOption option)
+                return;
+
+            AISelectionNotice.Visibility = Visibility.Visible;
+            if (string.Equals(option.Id, "openrouter/auto", StringComparison.OrdinalIgnoreCase))
+            {
+                AISelectionNotice.Content = "OpenRouter automatically routes to a reliable paid model for each request.";
+            }
+            else if (string.Equals(option.Id, "openrouter/free", StringComparison.OrdinalIgnoreCase))
+            {
+                AISelectionNotice.Content = "Uses OpenRouter's free router (no cost, but often rate-limited or slower).";
+            }
+            else if (string.Equals(option.Id, AiService.CustomModelId, StringComparison.OrdinalIgnoreCase))
+            {
+                string custom = _customModelTextbox.Text.Trim();
+                AISelectionNotice.Content = string.IsNullOrEmpty(custom)
+                    ? "Enter any OpenRouter model ID (see Browse OpenRouter models above)."
+                    : $"Using custom OpenRouter model: {custom}";
+            }
+            else
+            {
+                AISelectionNotice.Content = $"Using OpenRouter model: {option.Id}";
+            }
+        }
+
+        private void InitAISettings_old()
+        {
+            string localUrl = Reggy.GetStringValue("janaiserverurl");
+            _uri.Text = string.IsNullOrEmpty(localUrl) ? "http://127.0.0.1:1337/v1" : localUrl;
 
             // set the value *then* we can register the handler
             var selected = (int)Reggy.GetDoubleValue($"apiprovider");
@@ -117,9 +227,6 @@ namespace HardMail
 
             var encrypted = Reggy.GetStringValue($"apikey.{selected}");
             _apiKey.Password = codec.Decrypt(encrypted);
-
-            InitFonts();
-            InitLabels();
         }
 
         protected void DeleteAccount(object sender, RoutedEventArgs e)
@@ -173,6 +280,15 @@ namespace HardMail
 
         internal static bool AIReady()
         {
+            return Reggy.GetBoolValue("agree1") &&
+                   Reggy.GetBoolValue("agree2") &&
+                   Reggy.GetBoolValue("agree3") &&
+                   HaveChatGPTApiKey() &&
+                   !string.IsNullOrEmpty(AiService.GetSelectedModel());
+        }
+
+        internal static bool AIReady_old()
+        {
             if (Reggy.GetBoolValue("agree1") && Reggy.GetBoolValue("agree2") && Reggy.GetBoolValue("agree3"))
                 if (HaveChatGPTApiKey())
                     return true;
@@ -186,6 +302,11 @@ namespace HardMail
         }
 
         internal static bool ChatGPTReady()
+        {
+            return AIReady();
+        }
+
+        internal static bool ChatGPTReady_old()
         {
             var selected = Reggy.GetDoubleValue("apiprovider");
             if (selected == 2)
@@ -228,6 +349,11 @@ namespace HardMail
         protected void OpenRouterLink(object sender, RoutedEventArgs e)
         {
             Navigate2("https://openrouter.ai");
+        }
+
+        protected void OpenOpenRouterModelsLink(object sender, RoutedEventArgs e)
+        {
+            Navigate2("https://openrouter.ai/models");
         }
 
         protected void Navigate2Faces(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
@@ -479,6 +605,36 @@ namespace HardMail
 
         protected async void TestOpenAIButtonClick(object sender, RoutedEventArgs e)
         {
+            if (string.IsNullOrEmpty(AiService.GetSelectedModel()))
+            {
+                MessageBox.Show("Please select an OpenRouter model or enter a Custom Model ID in the Settings panel.",
+                    "Model required");
+                return;
+            }
+
+            if (!ChatGPTReady())
+            {
+                MessageBox.Show("To enable AI you must enter your OpenRouter API key and agree with the terms of use in the Settings panel",
+                    "Terms of use");
+                return;
+            }
+
+            Mouse.OverrideCursor = Cursors.Wait;
+            OpenAITestLabel.Visibility = Visibility.Visible;
+            OpenAITestLabel.Content = $"One moment please... ({AiService.GetSelectedModel()})";
+
+            _chat = await AiService.CreateAsync();
+
+            var prompt = "You are a helpful assistant";
+            var question = "What year was Elvis born";
+
+            string answer = await _chat.AskQuestion(prompt, question, hardmailai: false);
+            Mouse.OverrideCursor = Cursors.Arrow;
+            OpenAITestLabel.Content = answer;
+        }
+
+        protected async void TestOpenAIButtonClick_old(object sender, RoutedEventArgs e)
+        {
             if (!ChatGPTReady())
             {
                 MessageBox.Show("To enable AI you must enter your API key and agree with the terms of use in the Settings panel (except for Jan.ai)",
@@ -662,6 +818,23 @@ namespace HardMail
 
         private void _apiPickerSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            int selected = AiService.OpenRouterProviderIndex;
+            string tmp = "HardMailAI";
+            var encryptedkey = Reggy.GetStringValue($"apikey.{selected}");
+            if (!string.IsNullOrEmpty(encryptedkey))
+            {
+                var codec = new Codec($"{tmp}.apikey");
+                this._apiKey.Password = codec.Decrypt(encryptedkey) ?? string.Empty;
+            }
+            else
+                this._apiKey.Password = string.Empty;
+
+            Reggy.SetValue("apiprovider", selected);
+            AISelectionChanged(selected);
+        }
+
+        private void _apiPickerSelectionChanged_old(object sender, SelectionChangedEventArgs e)
+        {
             // this code demos how to use some methods in Reggy
             /*
             var encrypted = Reggy.GetStringValue($"apikey.{_ apiPicker.SelectedIndex}");
@@ -724,6 +897,17 @@ namespace HardMail
 
         private void AISelectionChanged(int selected)
         {
+            _apikeyLabel.Content = "OpenRouter API Key:";
+            janaisettingsarea.Visibility = Visibility.Collapsed;
+            ApiCredTextblock.Visibility =
+                JanCredTextblock.Visibility = DeepCredTextblock.Visibility = _uri.Visibility = Visibility.Collapsed;
+            OpenRouterCredTextblock.Visibility = Visibility.Visible;
+            TermsArea.Visibility = _apiKey.Visibility = _apikeyLabel.Visibility = Visibility.Visible;
+            UpdateModelNotice();
+        }
+
+        private void AISelectionChanged_old(int selected)
+        {
             _apikeyLabel.Content = "API Key";
             //JanAILabel.Visibility = 
             janaisettingsarea.Visibility = Visibility.Collapsed;
@@ -769,6 +953,12 @@ namespace HardMail
 
         internal static bool HaveChatGPTApiKey()
         {
+            var encrypted = Reggy.GetStringValue($"apikey.{AiService.OpenRouterProviderIndex}");
+            return !string.IsNullOrEmpty(encrypted);
+        }
+
+        internal static bool HaveChatGPTApiKey_old()
+        {
             var selected = (int)Reggy.GetDoubleValue($"apiprovider");
             if (selected == 2)
                 return true;
@@ -785,6 +975,23 @@ namespace HardMail
         }
 
         internal void _apiKeyLostFocus(object sender, RoutedEventArgs e)
+        {
+            int selected = AiService.OpenRouterProviderIndex;
+            var password = _apiKey.Password;
+            if (string.IsNullOrEmpty(password))
+            {
+                Reggy.Delete("apikey");
+                Reggy.Delete($"apikey.{selected}");
+                return;
+            }
+
+            string tmp = "HardMailAI";
+            Codec codec = new Codec($"{tmp}.apikey");
+            Reggy.SetValue($"apikey.{selected}", codec.Encrypt(_apiKey.Password));
+            Reggy.SetValue("apiprovider", selected);
+        }
+
+        internal void _apiKeyLostFocus_old(object sender, RoutedEventArgs e)
         {
             var password = _apiKey.Password;
             if (string.IsNullOrEmpty(password))

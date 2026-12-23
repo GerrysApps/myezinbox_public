@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 
 namespace HardMail
 {
@@ -12,12 +12,12 @@ namespace HardMail
             _emailView._windowParent = this;
         }
 
-        internal void InitView(PkeeMail reply = null, bool forward = false)
+        internal void InitView(PkeeMail reply = null, bool forward = false, bool replyAll = false)
         {
             _emailView._emailTop.SetFrom(Reggy.GetComposeDefault());
 
             if (reply != null)
-                Title = "Reply...";
+                Title = forward ? "Forward..." : replyAll ? "Reply All..." : "Reply...";
 
             System.Timers.Timer timer = new System.Timers.Timer(500);
             timer.Elapsed += (sender, args) =>
@@ -25,7 +25,7 @@ namespace HardMail
                 timer.Stop();
                 Dispatcher.Invoke(() =>
                 {
-                    _emailView.Compose(reply, forward);
+                    _emailView.Compose(reply, forward, replyAll);
                 });
             };
             timer.Start();

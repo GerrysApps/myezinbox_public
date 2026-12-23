@@ -50,30 +50,34 @@ namespace HardMail
             List<Mailbox> items = new List<Mailbox>
             {
                 new Mailbox() { Name = EmailsTable.Inbox },
-                new Mailbox() { Name = EmailsTable.Sent, },
-                new Mailbox() { Name = EmailsTable.Drafts, },
-                new Mailbox() { Name = EmailsTable.Spam, },
-                new Mailbox() { Name = EmailsTable.Deleted, },
             };
 
-            // Add custom labels from Settings (sorted alphabetically)
+            // Standard folders (except Inbox) and custom labels from Settings, sorted alphabetically
+            var otherMailboxes = new List<string>
+            {
+                EmailsTable.Sent,
+                EmailsTable.Drafts,
+                EmailsTable.Spam,
+                EmailsTable.Deleted,
+            };
+
             string labelsStr = Reggy.GetStringValue("labels") ?? "";
             var rawCustomLabels = labelsStr.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            var sortedCustomLabels = new List<string>();
             foreach (var label in rawCustomLabels)
             {
                 var trimmed = label.Trim();
                 if (!string.IsNullOrEmpty(trimmed) &&
-                    !items.Exists(m => string.Equals(m.Name, trimmed, StringComparison.OrdinalIgnoreCase)) &&
-                    !sortedCustomLabels.Exists(l => string.Equals(l, trimmed, StringComparison.OrdinalIgnoreCase)))
+                    !string.Equals(EmailsTable.Inbox, trimmed, StringComparison.OrdinalIgnoreCase) &&
+                    !otherMailboxes.Exists(m => string.Equals(m, trimmed, StringComparison.OrdinalIgnoreCase)))
                 {
-                    sortedCustomLabels.Add(trimmed);
+                    otherMailboxes.Add(trimmed);
                 }
             }
-            sortedCustomLabels.Sort(StringComparer.CurrentCultureIgnoreCase);
-            foreach (var label in sortedCustomLabels)
+
+            otherMailboxes.Sort(StringComparer.CurrentCultureIgnoreCase);
+            foreach (var name in otherMailboxes)
             {
-                items.Add(new Mailbox() { Name = label });
+                items.Add(new Mailbox() { Name = name });
             }
 
             combobox.ItemsSource = items;

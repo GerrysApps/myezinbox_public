@@ -50,32 +50,23 @@ namespace HardMail
             if (pk.subject != null)
                 pk.subject += "  "; // makes it easier to click at the end for edit 
 
-            foreach (var sender in message.From)
+            foreach (var mailbox in message.From.Mailboxes)
             {
-                if (sender is MimeKit.MailboxAddress mailbox)
-                {
-                    string email = mailbox.Address;
-                    string name = mailbox.Name; // The sender's name (if available)
-                    if (name != null && name.Length > 0)
-                        pk.from = $"{name}<{email}>";
-                    else
-                        pk.from = email;
-                }
+                pk.from = FormatMailbox(mailbox);
             }
 
-            foreach (var fromer in message.To)
+            foreach (var mailbox in message.To.Mailboxes)
             {
-                if (fromer is MimeKit.MailboxAddress mailbox)
-                {
-                    string email = mailbox.Address;
-                    string name = mailbox.Name;
-                    if (pk.to.Length > 0)
-                        pk.to += ",";
-                    if (name != null && name.Length > 0)
-                        pk.to += $"{name}<{email}>";
-                    else
-                        pk.to += $"{email}";
-                }
+                if (pk.to.Length > 0)
+                    pk.to += ",";
+                pk.to += FormatMailbox(mailbox);
+            }
+
+            foreach (var mailbox in message.Cc.Mailboxes)
+            {
+                if (pk.cc.Length > 0)
+                    pk.cc += ",";
+                pk.cc += FormatMailbox(mailbox);
             }
 
             pk.date = message.Date.LocalDateTime; // !
@@ -93,6 +84,17 @@ namespace HardMail
             // TODO I think I need a minimal clean or something....
 
             return pk;
+        }
+
+        private static string FormatMailbox(MimeKit.MailboxAddress mailbox)
+        {
+            string email = mailbox.Address;
+            string name = mailbox.Name;
+            if (string.IsNullOrEmpty(name))
+                return email;
+            if (name.Contains(',') || name.Contains(';'))
+                return $"\"{name.Replace("\"", "")}\"<{email}>";
+            return $"{name}<{email}>";
         }
 
         static private string CleanGmail(string data)

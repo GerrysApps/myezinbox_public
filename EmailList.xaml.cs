@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -472,7 +472,7 @@ I don't know but because the program icon is up a timer helps here???????????
             return ec;
         }
 
-        internal void Compose(PkeeMail reply = null, bool forward = false)
+        internal void Compose(PkeeMail reply = null, bool forward = false, bool replyAll = false)
         {
             var cw = new ComposeWindow();
             // var x = cw.jimbo;
@@ -481,7 +481,7 @@ I don't know but because the program icon is up a timer helps here???????????
             // x.Init(this);
 
             cw.Show();
-            cw.InitView(reply, forward);
+            cw.InitView(reply, forward, replyAll);
             cw._emailView._emailTop.tbToFromEmail.Focus(); // TODO ffffing cccc something else grabs focus
 
             /*
