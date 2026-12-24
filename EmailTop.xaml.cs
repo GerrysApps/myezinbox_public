@@ -18,6 +18,7 @@ namespace HardMail
         PkeeMail _pkeeBean = null;
 
         internal Action LabelApplied;
+        internal Action OpenDraftRequested;
 
         internal bool _open;
         private bool _aiBusy;
@@ -37,6 +38,7 @@ namespace HardMail
             };
             SizeChanged += (_, _) => UpdateComposeAddressWidths();
             Unloaded += (_, _) => SetAIBusy(false);
+            PreviewMouseLeftButtonDown += EmailTopPreviewMouseLeftButtonDown;
             LabelButton.ContextMenuOpening += (_, _) => PopulateLabelContextMenu(LabelContextMenu);
             LabelContextMenu.Closed += (_, _) =>
             {
@@ -201,6 +203,14 @@ namespace HardMail
                         tbToFromEmail.Text = Truncate($"{mail.to}", maxto); //  32);
                         // TODO attachments?
                     }
+                    else if (string.Equals(mail.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string displayTo = string.IsNullOrWhiteSpace(mail.to) ? "(No recipient)" : mail.to;
+                        tbToFromEmail.Text = Truncate(displayTo, maxto);
+                        if (attaches.Length > 0)
+                            tbToFromEmail.Text = Truncate(tbToFromEmail.Text, maxto - 2) + " 🔗️";
+                        EditButton.ToolTip = "   Continue Editing Draft   ";
+                    }
 
                     if (mail.ai)
                         SetAIProcessed(false);
@@ -229,7 +239,11 @@ namespace HardMail
                     if (!string.IsNullOrEmpty(mail.cc))
                         tip += $"{spaces}Cc: {mail.cc}\n";
 
-                    tbToFromEmail.ToolTip = $"{tip}{from}{attaches}{spaces}";
+                    string draftHint = string.Equals(mail.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase)
+                        ? $"{spaces}Double-click to continue editing draft\n"
+                        : string.Empty;
+
+                    tbToFromEmail.ToolTip = $"{draftHint}{tip}{from}{attaches}{spaces}";
 
 
                     if (mail.text.StartsWith("<!doctype") || mail.text.StartsWith("<html"))
@@ -238,7 +252,7 @@ namespace HardMail
                     else if (!string.IsNullOrEmpty(mail.text))
                     {
                         //_tbSubject.ToolTip = HATHelper.buildTooltip(mail.text);
-                        tbToFromEmail.ToolTip = $"{tip}{from}{attaches}{spaces}\n\n{HATHelper.buildTooltip(mail.text)}";
+                        tbToFromEmail.ToolTip = $"{draftHint}{tip}{from}{attaches}{spaces}\n\n{HATHelper.buildTooltip(mail.text)}";
                     }
                     else
                     {
@@ -356,6 +370,39 @@ namespace HardMail
             tbToCCEmail.BorderThickness =
             tbToFromEmail.BorderThickness =
             _tbSubject.BorderThickness = new Thickness(0.2); // now the ffffing margin is off!
+        }
+
+        internal void ComposeDraft(PkeeMail draft)
+        {
+            _compose = true;
+            _reply = false;
+            _pkeeBean = draft;
+
+            lbTo.Content = "To:";
+            lbTo.Visibility = Visibility.Visible;
+            SendButton.Visibility = Visibility.Visible;
+
+            LabelButton.Visibility = DeleteButton.Visibility = Visibility.Collapsed;
+            CancelButton.Visibility = Visibility.Visible;
+            EditButton.Visibility = Visibility.Collapsed;
+            AIButton.Visibility = Visibility.Visible;
+            ccStack.Visibility = Visibility.Visible;
+
+            _tbSubject.ToolTip = null;
+            tbToFromEmail.ToolTip = "   Add a comma between addresses   ";
+
+            tbToCCEmail.IsReadOnly =
+            tbToFromEmail.IsReadOnly = false;
+
+            tbToFromEmail.Text = draft?.to ?? string.Empty;
+            tbToCCEmail.Text = draft?.cc ?? string.Empty;
+            _tbSubject.Text = draft?.subject ?? string.Empty;
+
+            UpdateComposeAddressWidths();
+
+            tbToCCEmail.BorderThickness =
+            tbToFromEmail.BorderThickness =
+            _tbSubject.BorderThickness = new Thickness(0.2);
         }
 
         private void UpdateComposeAddressWidths()
@@ -658,8 +705,47 @@ namespace HardMail
             lbDate.FontSize = _tbSubject.FontSize - 1;
         }
 
+        private bool IsDraftListItem =>
+            !_compose &&
+            !_reply &&
+            _pkeeBean != null &&
+            string.Equals(_pkeeBean.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsInsideButton(DependencyObject source)
+        {
+            var current = source;
+            while (current != null)
+            {
+                if (current is Button)
+                    return true;
+                if (current is Visual || current is System.Windows.Media.Media3D.Visual3D)
+                    current = VisualTreeHelper.GetParent(current);
+                else
+                    current = LogicalTreeHelper.GetParent(current);
+            }
+            return false;
+        }
+
+        private void EmailTopPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2 || !IsDraftListItem)
+                return;
+            if (IsInsideButton(e.OriginalSource as DependencyObject))
+                return;
+
+            OpenDraftRequested?.Invoke();
+            e.Handled = true;
+        }
+
         internal void tbSubjectMouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            if (IsDraftListItem)
+            {
+                OpenDraftRequested?.Invoke();
+                e.Handled = true;
+                return;
+            }
+
             if (_tbSubject.Foreground == Brushes.Crimson)
             {
                 _pkeeBean.highlight = false;

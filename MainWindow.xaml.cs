@@ -46,6 +46,8 @@ namespace HardMail
         private double _wheight = 0;
         private double _wwidth = 0;
         private Window _helpWindow = null;
+        private bool _allowExit = false;
+        private bool _exitInProgress = false;
 
         public MainWindow()
         {
@@ -610,12 +612,96 @@ namespace HardMail
             SizeAndPlaceTopbar();
         }
 
-        protected void MainWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
+        private void SaveWindowPlacementAndExit()
         {
             if (_wwidth > -1 && _wheight > 1)
                 if (!_mainWindowMaximixed)
                     Reggy.SaveSizeLocation((int)_wwidth, (int)_wheight, (int)_wleft, (int)_wtop);
             Environment.Exit(0); // why did this get stuck?
+        }
+
+        protected void MainWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if (_allowExit)
+            {
+                SaveWindowPlacementAndExit();
+                return;
+            }
+
+            var openComposeWindows = ComposeWindow.GetOpenWindows();
+            if (openComposeWindows.Count == 0)
+            {
+                SaveWindowPlacementAndExit();
+                return;
+            }
+
+            e.Cancel = true;
+            if (_exitInProgress)
+                return;
+
+            _exitInProgress = true;
+            HandleExitWithOpenComposeWindowsAsync();
+        }
+
+        private async void HandleExitWithOpenComposeWindowsAsync()
+        {
+            try
+            {
+                var openComposeWindows = ComposeWindow.GetOpenWindows();
+                int activeDraftCount = 0;
+                int sendingCount = 0;
+
+                foreach (var cw in openComposeWindows)
+                {
+                    var (hasDraft, isSending) = await cw.FlushDraftForAppExitAsync();
+                    if (isSending)
+                        sendingCount++;
+                    else if (hasDraft)
+                        activeDraftCount++;
+                }
+
+                if (sendingCount > 0 || activeDraftCount > 0)
+                {
+                    string message;
+                    if (sendingCount > 0 && activeDraftCount > 0)
+                        message = "An email is currently being sent and you have an open draft (saved to Drafts).\n\nExit myezinbox anyway?";
+                    else if (sendingCount > 0)
+                        message = "An email is currently being sent.\n\nExit myezinbox anyway?";
+                    else if (activeDraftCount == 1)
+                        message = "You have an open compose window. Your draft has been saved to Drafts.\n\nExit myezinbox anyway?";
+                    else
+                        message = $"You have {activeDraftCount} open compose windows. Your drafts have been saved to Drafts.\n\nExit myezinbox anyway?";
+
+                    if (WindowState == WindowState.Minimized)
+                        WindowState = WindowState.Normal;
+                    Activate();
+
+                    var choice = MessageBox.Show(
+                        this,
+                        message,
+                        "Open Draft",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question,
+                        MessageBoxResult.No);
+
+                    if (choice != MessageBoxResult.Yes)
+                        return;
+                }
+
+                foreach (var cw in ComposeWindow.GetOpenWindows())
+                    cw.CloseWithoutSavingDraft();
+
+                _allowExit = true;
+                SaveWindowPlacementAndExit();
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error("HandleExitWithOpenComposeWindowsAsync failed: " + ex);
+            }
+            finally
+            {
+                _exitInProgress = false;
+            }
         }
 
         internal void SetCursor(bool wait)

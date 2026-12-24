@@ -41,7 +41,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; DELETE the *.pdb file, it is for reverse engineering!
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
-Source: "..\bin\x64\Release\net9.0-windows10.0.17763.0\*"; DestDir: "{localappdata}\Programs\myezinbox"; Flags: recursesubdirs ignoreversion
+Source: "..\bin\x64\Release\net10.0-windows10.0.17763.0\*"; DestDir: "{localappdata}\Programs\myezinbox"; Flags: recursesubdirs ignoreversion
 Source: "..\wwwroot\*"; DestDir: "{commonappdata}\myezinbox\wwwroot"; Flags: recursesubdirs ignoreversion
 
 [Icons]

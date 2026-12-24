@@ -472,6 +472,101 @@ I don't know but because the program icon is up a timer helps here???????????
             return ec;
         }
 
+        internal void OpenDraft(PkeeMail draft)
+        {
+            if (draft == null)
+                return;
+
+            var existingWindow = ComposeWindow.FindOpenDraftWindow(draft.rowid);
+            if (existingWindow != null)
+            {
+                if (existingWindow.WindowState == WindowState.Minimized)
+                    existingWindow.WindowState = WindowState.Normal;
+                existingWindow.Activate();
+                return;
+            }
+
+            PkeeMail fresh = draft.rowid > 0
+                ? new EmailsTable().GetEmailByRowId(draft.rowid)
+                : null;
+            if (fresh == null)
+            {
+                // Fallback if row wasn't reloaded cleanly; load html/text onto the passed object.
+                fresh = draft;
+                if (string.IsNullOrEmpty(fresh.html) && string.IsNullOrEmpty(fresh.text))
+                    new EmailsTable().LoadHtmlAndText(fresh);
+            }
+            else if (!string.Equals(fresh.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase))
+            {
+                RemoveDraftFromList(draft.rowid);
+                return;
+            }
+
+            var cw = new ComposeWindow();
+            cw.Show();
+            cw.InitDraft(fresh);
+        }
+
+        internal void UpdateDraftInList(PkeeMail savedDraft)
+        {
+            if (savedDraft == null || savedDraft.rowid <= 0)
+                return;
+
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!string.Equals(MainWindow._mailbox, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                for (int i = 0; i < _emailStack.Children.Count; i++)
+                {
+                    if (_emailStack.Children[i] is EmailView ec && ec._pkee != null && ec._pkee.rowid == savedDraft.rowid)
+                    {
+                        ec.RefreshDraftListItem(savedDraft);
+                        OptimizeSizesSoon();
+                        return;
+                    }
+                }
+
+                var copy = new PkeeMail
+                {
+                    rowid = savedDraft.rowid,
+                    uid = savedDraft.uid,
+                    from = savedDraft.from,
+                    to = savedDraft.to,
+                    cc = savedDraft.cc,
+                    subject = savedDraft.subject,
+                    html = savedDraft.html,
+                    text = savedDraft.text,
+                    folder = EmailsTable.Drafts,
+                    date = savedDraft.date,
+                    read = true,
+                    attachments = savedDraft.attachments != null ? new List<string>(savedDraft.attachments) : new List<string>()
+                };
+                AddEmail2List(copy, startup: true, mailbox: EmailsTable.Drafts);
+                OptimizeSizesSoon();
+            });
+        }
+
+        internal void RemoveDraftFromList(int rowid)
+        {
+            if (rowid <= 0)
+                return;
+
+            Dispatcher.InvokeAsync(() =>
+            {
+                for (int i = _emailStack.Children.Count - 1; i >= 0; i--)
+                {
+                    if (_emailStack.Children[i] is EmailView ec &&
+                        ec._pkee != null &&
+                        ec._pkee.rowid == rowid &&
+                        string.Equals(ec._pkee.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _emailStack.Children.RemoveAt(i);
+                    }
+                }
+            });
+        }
+
         internal void Compose(PkeeMail reply = null, bool forward = false, bool replyAll = false)
         {
             var cw = new ComposeWindow();

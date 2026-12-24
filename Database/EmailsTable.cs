@@ -186,29 +186,93 @@ namespace HardMail
 
         // TODO fix the hash function with new column name
 
-        // TODO stop calling? why would I stop calling???
+        private static string FormatAttachments(List<string> attachments, bool filenameOnly)
+        {
+            if (attachments == null || attachments.Count == 0)
+                return string.Empty;
+
+            var entries = new List<string>(attachments.Count);
+            for (int i = 0; i < attachments.Count; i++)
+            {
+                if (string.IsNullOrEmpty(attachments[i]))
+                    continue;
+                entries.Add(filenameOnly ? Path.GetFileName(attachments[i]) : attachments[i]);
+            }
+            return string.Join(",", entries);
+        }
+
+        // Inserts a new outgoing email or updates an existing draft row in place.
+        // When draft is false and pk.rowid points to an existing Drafts row, promotes that row to Sent.
         internal bool InsertOutgoing(PkeeMail pk, bool draft = false)
         {
+            if (pk == null)
+                return false;
+
             long time_t = Util.date2Unix(pk.date);
-            string attachments = string.Empty;
-            for (int i = 0; i < pk.attachments.Count; i++)
+            string attachments = FormatAttachments(pk.attachments, filenameOnly: !draft);
+            string folder = draft ? Drafts : Sent;
+            string from = pk.from ?? string.Empty;
+            string to = pk.to ?? string.Empty;
+            string cc = pk.cc ?? string.Empty;
+            string subject = pk.subject ?? string.Empty;
+            string html = pk.html ?? string.Empty;
+            string text = pk.text ?? string.Empty;
+            string uid = string.IsNullOrEmpty(pk.uid)
+                ? $"{from}.{time_t}.{Guid.NewGuid().ToString("N").Substring(0, 8)}"
+                : pk.uid;
+
+            lock (_emailLock)
             {
-                var filename = Path.GetFileName(pk.attachments[i]);
-                if (i == 0)
-                    attachments = filename;
-                else
-                    attachments += "," + filename;
+                try
+                {
+                    if (!_Open())
+                        return false;
+
+                    if (pk.rowid > 0)
+                    {
+                        const string updateSql = @"Update Emails
+                            Set `to` = @p0, `from` = @p1, cc = @p2, date = @p3,
+                                subject = @p4, html = @p5, text = @p6, folder = @p7,
+                                attachments = @p8, uid = @p9
+                            Where rowid = @p10 And folder = @p11";
+                        object[] updateValues = { to, from, cc, time_t, subject, html, text, folder, attachments, uid, pk.rowid, Drafts };
+                        using var updateCmd = new SQLiteCommand(updateSql, database_);
+                        for (int i = 0; i < updateValues.Length; i++)
+                            updateCmd.Parameters.Add(new SQLiteParameter("@p" + i) { Value = updateValues[i] });
+
+                        if (updateCmd.ExecuteNonQuery() == 1)
+                        {
+                            pk.uid = uid;
+                            pk.folder = folder;
+                            return true;
+                        }
+                    }
+
+                    const string insertSql = "Insert Into Emails (uid, `to`,  received_by, `from`,   cc,    read, date,   subject,    html,    text,    folder, attachments)" +
+                                             " Values             (@p0, @p1,   @p2,          @p3,     @p4,   @p5,  @p6,    @p7,        @p8,     @p9,     @p10,   @p11)";
+                    object[] insertValues = { uid, to, string.Empty, from, cc, 1, time_t, subject, html, text, folder, attachments };
+                    using var insertCmd = new SQLiteCommand(insertSql, database_);
+                    for (int i = 0; i < insertValues.Length; i++)
+                        insertCmd.Parameters.Add(new SQLiteParameter("@p" + i) { Value = insertValues[i] });
+
+                    if (insertCmd.ExecuteNonQuery() != 1)
+                        return false;
+
+                    pk.rowid = checked((int)database_.LastInsertRowId);
+                    pk.uid = uid;
+                    pk.folder = folder;
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Instance.Error("Failed to save outgoing email " + ex.Message);
+                    return false;
+                }
+                finally
+                {
+                    _Close();
+                }
             }
-
-            var folder = draft ? Drafts : Sent;
-
-            var uid = pk.from + "." + time_t;
-            string sql = "Insert Into Emails (uid, `to`,  received_by, `from`,   cc,    read, date,   subject,    html,    text,    folder, attachments)" +
-                        " Values             (@p0, @p1,   @p2,          @p3,     @p4,   @p5,  @p6,    @p7,        @p8,     @p9,     @p10,   @p11)";
-            object[] values = { uid, pk.to, string.Empty, pk.from, pk.cc, 1, time_t, pk.subject, pk.html, pk.text, folder, attachments };
-            Execute(sql, values);
-
-            return true;
         }
 
         internal void MarkAIed(int id)
@@ -264,6 +328,9 @@ namespace HardMail
         internal List<PkeeMail> GetAllEmails(DateTime? from, DateTime? to, string folder)
         {
             string sel = $"Select rowid, `from`, `to`, received_by, cc, read, ai, date, subject, text, folder, attachments, uid, highlight From Emails";
+            if (string.Equals(folder, Drafts, StringComparison.OrdinalIgnoreCase))
+                return hashList2PkeeList(base.Select($"{sel} Where folder = @p0 Order By date desc", new object[] { folder }));
+
             string sql = $"{sel} Where folder = '{folder}' And date >= @p0 And date <= @p1 Order By date desc";
 
             DateTime aaaato = new DateTime(to.Value.Year, to.Value.Month, to.Value.Day, 23, 59, 59).AddMilliseconds(999);
@@ -272,6 +339,17 @@ namespace HardMail
             long p1 = to != null ? Util.date2Unix((DateTime)aaaato) : 0; // 0 won't work! TODO
 
             return hashList2PkeeList(base.Select(sql, new object[] { p0, p1 }));
+        }
+
+        internal PkeeMail GetEmailByRowId(int rowid)
+        {
+            if (rowid <= 0)
+                return null;
+            const string sql = "Select rowid, `from`, `to`, received_by, cc, read, ai, date, subject, html, text, folder, attachments, uid, highlight From Emails Where rowid = @p0 Limit 1";
+            var rows = base.Select(sql, new object[] { rowid });
+            if (rows.Count == 0)
+                return null;
+            return hash2Pkee(rows[0]);
         }
 
         internal void LoadHtmlAndText(PkeeMail pkee)

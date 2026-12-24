@@ -2,6 +2,8 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Windows.Media;
@@ -40,6 +42,13 @@ namespace HardMail
         private List<string> _attaches = new List<string>(); // TODO need to clear sometimes?
 
         private System.Timers.Timer _sendemailtimer = new System.Timers.Timer(50);
+
+        private readonly DraftAutosaveTracker _draftTracker = new DraftAutosaveTracker();
+        private readonly SemaphoreSlim _draftSaveLock = new SemaphoreSlim(1, 1);
+        private DispatcherTimer _draftAutosaveTimer;
+        private PkeeMail _mailToSend;
+
+        internal static readonly TimeSpan DraftAutosaveInterval = TimeSpan.FromSeconds(15);
 
         private bool _edit = false;
 
@@ -91,6 +100,17 @@ namespace HardMail
                 }
             };
 
+            _emailTop.OpenDraftRequested = () =>
+            {
+                if (_listParent != null && _pkee != null &&
+                    string.Equals(_pkee.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_open)
+                        HideButtonClickAsync(this, null);
+                    _listParent.OpenDraft(_pkee);
+                }
+            };
+
             // register timer handler
             _sendemailtimer.Elapsed += async (sender, args) =>
             {
@@ -131,6 +151,8 @@ namespace HardMail
         protected void SubjectTextChanged(object sender, TextChangedEventArgs e)
         {
             if (_pkee == null)
+                return;
+            if (_emailTop._compose || _emailTop._reply)
                 return;
             if (_pkee.rowid < 0)
                 return;
@@ -384,30 +406,245 @@ namespace HardMail
             WV2Helper.ExecuteScript(_bowser, script);
         }
 
-        // TODO don't close the view if no valid email addresses
-        protected async void SendButtonClick(object sender, RoutedEventArgs e)
+        internal bool IsDraftFinalized => _draftTracker.IsFinalized;
+        internal bool IsSending => _draftTracker.IsSending;
+        internal bool HasSavedDraft => _draftTracker.HasSavedDraft;
+        internal int DraftRowId => _pkee?.rowid ?? -1;
+
+        private bool IsComposingOrReplying => _emailTop != null && (_emailTop._compose || _emailTop._reply);
+
+        private void StartDraftAutosave()
         {
+            if (!IsComposingOrReplying || _draftTracker.IsFinalized || _draftTracker.IsSending)
+                return;
+
+            if (_draftAutosaveTimer == null)
+            {
+                _draftAutosaveTimer = new DispatcherTimer { Interval = DraftAutosaveInterval };
+                _draftAutosaveTimer.Tick += async (sender, args) =>
+                {
+                    await SaveDraftIfNeededAsync(notifyMainStatus: false);
+                };
+            }
+
+            if (!_draftAutosaveTimer.IsEnabled)
+                _draftAutosaveTimer.Start();
+        }
+
+        internal void StopDraftAutosave()
+        {
+            _draftAutosaveTimer?.Stop();
+        }
+
+        private DraftSnapshot BuildDraftSnapshot(string html)
+        {
+            return new DraftSnapshot(
+                _emailTop.From(),
+                _emailTop.tbToFromEmail.Text,
+                _emailTop.tbToCCEmail.Text,
+                _emailTop._tbSubject.Text,
+                html,
+                _attaches);
+        }
+
+        private async Task<string> ReadDraftHtmlAsync()
+        {
+            if (_draftTracker.EditorContentLoaded)
+            {
+                string liveHtml = await WV2Helper.TryGetTinyContentAsync(_bowser);
+                if (liveHtml != null)
+                    return liveHtml;
+            }
+            return _pkee?.html ?? string.Empty;
+        }
+
+        private static string TryHtmlToText(string html)
+        {
+            if (string.IsNullOrEmpty(html))
+                return string.Empty;
             try
             {
-                // TODO encrypt to multiple destinations... 
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    _windowParent.Hide();
-                });
-
-                MainWindow.Instance.TitleMessage("   Sending, not done yet!   ");
-                _pkee = await SaveOutgoingEmail(draft: false);
-                _pkee = EmailProcessor.EncryptionHelper(_pkee);
-
-                if (EmailUtil.ValidTo(_pkee))
-                    _sendemailtimer.Start();
+                return HATHelper.Html2Text(html);
             }
             catch (Exception ex)
             {
-                Logger.Instance.Error($"send failed from {_pkee.from} to {_pkee.to} subject {_pkee.subject}");
+                Logger.Instance.Error("TryHtmlToText failed: " + ex.Message);
+                return string.Empty;
+            }
+        }
+
+        internal async Task<bool> SaveDraftIfNeededAsync(bool notifyMainStatus = false)
+        {
+            if (!IsComposingOrReplying || _pkee == null || _draftTracker.IsFinalized || _draftTracker.IsSending)
+                return false;
+
+            await _draftSaveLock.WaitAsync();
+            try
+            {
+                return await SaveDraftCoreLockedAsync(notifyMainStatus);
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error("SaveDraftIfNeededAsync failed: " + ex);
+                return false;
             }
             finally
             {
+                _draftSaveLock.Release();
+            }
+        }
+
+        internal async Task<bool> SaveDraftOnCloseAsync()
+        {
+            StopDraftAutosave();
+            if (!IsComposingOrReplying || _pkee == null || _draftTracker.IsFinalized || _draftTracker.IsSending)
+                return false;
+
+            await _draftSaveLock.WaitAsync();
+            try
+            {
+                bool saved = await SaveDraftCoreLockedAsync(notifyMainStatus: true);
+                _draftTracker.MarkFinalized();
+                return saved;
+            }
+            catch (Exception ex)
+            {
+                Logger.Instance.Error("SaveDraftOnCloseAsync failed: " + ex);
+                return false;
+            }
+            finally
+            {
+                _draftSaveLock.Release();
+            }
+        }
+
+        internal async Task<bool> HasActiveDraftAsync()
+        {
+            if (!IsComposingOrReplying || _pkee == null || _draftTracker.IsFinalized)
+                return false;
+            if (_draftTracker.HasSavedDraft)
+                return true;
+
+            string html = await ReadDraftHtmlAsync();
+            return _draftTracker.HasActiveDraft(BuildDraftSnapshot(html));
+        }
+
+        private async Task<bool> SaveDraftCoreLockedAsync(bool notifyMainStatus)
+        {
+            if (!IsComposingOrReplying || _pkee == null || _draftTracker.IsFinalized || _draftTracker.IsSending)
+                return false;
+
+            string html = await ReadDraftHtmlAsync();
+            DraftSnapshot current = BuildDraftSnapshot(html);
+            if (!_draftTracker.ShouldSave(current))
+                return false;
+
+            _pkee.from = current.From;
+            _pkee.to = current.To;
+            _pkee.cc = current.Cc;
+            _pkee.bcc = string.Empty;
+            _pkee.subject = _emailTop._tbSubject.Text ?? string.Empty;
+            _pkee.html = html;
+            _pkee.text = TryHtmlToText(html);
+            _pkee.attachments = new List<string>(_attaches);
+            _pkee.date = DateTime.Now;
+
+            if (!new EmailsTable().InsertOutgoing(_pkee, draft: true))
+                return false;
+
+            _draftTracker.MarkSaved(current);
+            _windowParent?.SetDraftSavedTimestamp(_pkee.date);
+            EmailListControl.Instance?.UpdateDraftInList(_pkee);
+            if (notifyMainStatus)
+                MainWindow.Instance?.TitleMessageThreadSafe("Draft saved", tooltip: false, timestamp: false);
+
+            return true;
+        }
+
+        protected async void SendButtonClick(object sender, RoutedEventArgs e)
+        {
+            if (_draftTracker.IsSending || _draftTracker.IsFinalized)
+                return;
+
+            StopDraftAutosave();
+            await _draftSaveLock.WaitAsync();
+            bool lockHeld = true;
+            try
+            {
+                if (_draftTracker.IsSending || _draftTracker.IsFinalized)
+                    return;
+
+                if (_pkee == null)
+                    _pkee = new PkeeMail();
+
+                string from = _emailTop.From();
+                string subject = _emailTop._tbSubject.Text ?? string.Empty;
+                string resolvedTo = _emailTop._getTo(0, false);
+                string resolvedCc = _emailTop._getTo(1, false);
+                string resolvedBcc = _emailTop._getTo(2, false);
+                string html = await ReadDraftHtmlAsync();
+                string text = TryHtmlToText(html);
+
+                var candidate = new PkeeMail
+                {
+                    from = from,
+                    to = resolvedTo,
+                    cc = resolvedCc,
+                    bcc = resolvedBcc,
+                    subject = subject,
+                    html = html,
+                    text = text,
+                    date = DateTime.Now,
+                    attachments = new List<string>(_attaches)
+                };
+
+                if (!EmailUtil.ValidTo(candidate))
+                {
+                    await SaveDraftCoreLockedAsync(notifyMainStatus: false);
+                    _draftSaveLock.Release();
+                    lockHeld = false;
+                    MessageBox.Show("Please enter at least one valid recipient email address.", "Cannot Send");
+                    StartDraftAutosave();
+                    return;
+                }
+
+                if (!_draftTracker.TryBeginSend())
+                    return;
+
+                // Persist unencrypted content in Drafts first so nothing is lost if SMTP fails.
+                _pkee.from = from;
+                _pkee.to = resolvedTo;
+                _pkee.cc = resolvedCc;
+                _pkee.bcc = resolvedBcc;
+                _pkee.subject = subject;
+                _pkee.html = html;
+                _pkee.text = text;
+                _pkee.attachments = new List<string>(_attaches);
+                _pkee.date = DateTime.Now;
+
+                if (new EmailsTable().InsertOutgoing(_pkee, draft: true))
+                    _draftTracker.MarkSaved(BuildDraftSnapshot(html));
+
+                _mailToSend = EmailProcessor.EncryptionHelper(candidate);
+
+                _draftSaveLock.Release();
+                lockHeld = false;
+
+                _windowParent?.Hide();
+                MainWindow.Instance?.TitleMessage("   Sending, not done yet!   ");
+                _sendemailtimer.Start();
+            }
+            catch (Exception ex)
+            {
+                _draftTracker.CancelSend();
+                Logger.Instance.Error($"send failed from {_pkee?.from} to {_pkee?.to} subject {_pkee?.subject}: {ex.Message}");
+                StartDraftAutosave();
+                _windowParent?.Show();
+            }
+            finally
+            {
+                if (lockHeld)
+                    _draftSaveLock.Release();
                 Mouse.OverrideCursor = Cursors.Arrow;
             }
         }
@@ -417,19 +654,43 @@ namespace HardMail
             // automatic processing
             _sendemailtimer.Stop();
 
-            if (_pkee == null)
+            if (_pkee == null || _mailToSend == null)
             {
                 Logger.Instance.Error("why is pkee null in send?");
-                return; // why would it be null?
+                _draftTracker.CancelSend();
+                return;
             }
 
-            bool success = MainWindow.Instance.SendMail(_pkee);
+            bool success = MaleService.SendEmail(_mailToSend);
 
-            // if (_windowParent != null)
-            Application.Current.Dispatcher.Invoke(() =>
+            if (success)
             {
-                _windowParent.Close();
-            });
+                int sentRowId = _pkee.rowid;
+                _pkee.date = DateTime.Now;
+                new EmailsTable().InsertOutgoing(_pkee, draft: false);
+                _pkee.sent = true;
+                EmailListControl.Instance?.RemoveDraftFromList(sentRowId);
+                EmailListControl.Instance?.AddSent(_pkee);
+                MainWindow.Instance?.TitleMessageThreadSafe("Email sent", tooltip: false, timestamp: false);
+                _draftTracker.MarkFinalized();
+
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    _windowParent?.CloseWithoutSavingDraft();
+                });
+            }
+            else
+            {
+                _draftTracker.CancelSend();
+                MainWindow.Instance?.TitleMessageThreadSafe("Failed to send — email kept in Drafts", tooltip: false, timestamp: false);
+
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    StartDraftAutosave();
+                    _windowParent?.Show();
+                    _windowParent?.Activate();
+                });
+            }
         }
 
         protected async void BookButtonClick(object sender, RoutedEventArgs e)
@@ -484,6 +745,15 @@ namespace HardMail
 
         protected async void EditButtonClick(object sender, RoutedEventArgs e)
         {
+            if (_listParent != null && _pkee != null &&
+                string.Equals(_pkee.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase))
+            {
+                if (_open)
+                    HideButtonClickAsync(sender, e);
+                _listParent.OpenDraft(_pkee);
+                return;
+            }
+
             _emailTop.Editing();
             _emailTop.BookButton.Visibility = Visibility.Hidden;
             await _CreateEditBrowserAsync(false);
@@ -515,7 +785,10 @@ namespace HardMail
 
         protected async void CancelButtonClick(object sender, RoutedEventArgs e)
         {
-            await SaveOutgoingEmail(true, cancel: true); // TODO don't close if no valid email addresses
+            if (IsComposingOrReplying)
+            {
+                await SaveDraftOnCloseAsync();
+            }
 
             _emailTop.EndEditing();
             _emailTop.BookButton.Visibility = Visibility.Visible;
@@ -528,7 +801,7 @@ namespace HardMail
             }
 
             if (_windowParent != null)
-                _windowParent.Close();
+                _windowParent.CloseWithoutSavingDraft();
         }
 
         protected void DeleteButtonClick(object sender, RoutedEventArgs e)
@@ -543,6 +816,90 @@ namespace HardMail
         {
             _pkee = mail;
             _emailTop.SetupTop(mail);
+        }
+
+        internal void RefreshDraftListItem(PkeeMail updated)
+        {
+            if (_pkee == null || updated == null)
+                return;
+
+            _pkee.from = updated.from;
+            _pkee.to = updated.to;
+            _pkee.cc = updated.cc;
+            _pkee.subject = updated.subject;
+            _pkee.html = updated.html;
+            _pkee.text = updated.text;
+            _pkee.date = updated.date;
+            _pkee.folder = updated.folder;
+            _pkee.attachments = updated.attachments != null ? new List<string>(updated.attachments) : new List<string>();
+            _emailTop.SetupTop(_pkee);
+
+            if (_open && _bowser != null)
+                _CreateReadonlyBrowserAsync();
+            else
+                _created = false;
+        }
+
+        internal async void ResumeDraft(PkeeMail draft)
+        {
+            if (draft == null)
+            {
+                Compose();
+                return;
+            }
+
+            _pkee = new PkeeMail
+            {
+                rowid = draft.rowid,
+                uid = draft.uid ?? string.Empty,
+                from = draft.from ?? string.Empty,
+                to = draft.to ?? string.Empty,
+                cc = draft.cc ?? string.Empty,
+                bcc = draft.bcc ?? string.Empty,
+                subject = draft.subject ?? string.Empty,
+                html = draft.html ?? string.Empty,
+                text = draft.text ?? string.Empty,
+                folder = EmailsTable.Drafts,
+                date = draft.date == default ? DateTime.Now : draft.date,
+                read = true
+            };
+
+            _attaches = new List<string>();
+            if (draft.attachments != null)
+            {
+                foreach (string path in draft.attachments)
+                {
+                    if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                        _attaches.Add(path);
+                }
+            }
+            _pkee.attachments = new List<string>(_attaches);
+
+            if (string.IsNullOrEmpty(_pkee.html) && !string.IsNullOrEmpty(_pkee.text))
+                _pkee.html = Util.Text2Html(_pkee.text);
+
+            if (!string.IsNullOrEmpty(_pkee.from))
+                _emailTop.FromFrom(_pkee.from);
+            else
+                _pkee.from = _emailTop.From();
+
+            _emailTop.subjectLabel.Visibility = Visibility.Visible;
+            _emailTop._tbSubject.Height = _emailTop.tbToFromEmail.ActualHeight;
+            _emailTop.lbDate.Content = _pkee.date.ToShortDateString() + " " + _pkee.date.ToShortTimeString();
+            _emailTop.ComposeDraft(_pkee);
+            _emailTop.fromPanel.Visibility = Visibility.Visible;
+            edgeContainer.Visibility = Visibility.Visible;
+
+            _draftTracker.BeginSession(new DraftSnapshot(
+                _emailTop.From(),
+                _emailTop.tbToFromEmail.Text,
+                _emailTop.tbToCCEmail.Text,
+                _pkee.subject,
+                _pkee.html,
+                _attaches));
+            StartDraftAutosave();
+
+            await _CreateEditBrowserAsync(true);
         }
 
         // could be Reply or Compose
@@ -665,11 +1022,22 @@ namespace HardMail
             } // end reply
 
             _pkee.date = DateTime.Now;
+            if (string.IsNullOrEmpty(_pkee.from))
+                _pkee.from = _emailTop.From();
             _emailTop.lbDate.Content = _pkee.date.ToShortDateString() + " " + _pkee.date.ToShortTimeString();
             _emailTop.Compose(reply, forward, replyAll, _pkee.to, _pkee.cc);
             _emailTop.fromPanel.Visibility = Visibility.Visible;
             _emailTop.tbToFromEmail.Focus(); //    TODO doesn't work
             edgeContainer.Visibility = Visibility.Visible; // before or after create?????????????????
+
+            _draftTracker.BeginSession(new DraftSnapshot(
+                _emailTop.From(),
+                _emailTop.tbToFromEmail.Text,
+                _emailTop.tbToCCEmail.Text,
+                _pkee.subject,
+                _pkee.html,
+                _attaches));
+            StartDraftAutosave();
 
             await _CreateEditBrowserAsync(compose);
         }
@@ -752,12 +1120,11 @@ namespace HardMail
 
             // REQUIRED:
             content = Util.CleanHtmlStrict(content); // required!
-            content = Util.EscapeSingleQuotes(content); // TODO keep???? I don't know if is required or not
 
             if (_viewingText)
                 if (_pkee.text != null && _pkee.text.Length > 0)
                 {
-                    content = content = Util.EscapeSingleQuotes(_pkee.text);
+                    content = _pkee.text;
                     content = content.Replace("\r\n", "<br>"); // need for next step
                     content = content.Replace("\n", "<br>"); // need for next step
                     content = Util.CleanExcessiveBreaks(content);
@@ -766,11 +1133,22 @@ namespace HardMail
             // var quill = compose ? true : false; // feb 10 Reggy.GetBoolValue("compose.quill") : Reggy.GetBoolValue("edit.quill");
             if (quill)
             {
-                var tmp = $"insertHtml('{content}');";
+                var tmp = $"insertHtml('{Util.EscapeSingleQuotes(content)}');";
                 await _bowser.ExecuteScriptAsync(tmp);
             }
 
-            WV2Helper.SetContent(_bowser, content);
+            bool loaded = await WV2Helper.SetContentAsync(_bowser, content);
+            if (loaded && IsComposingOrReplying && !_draftTracker.IsFinalized)
+            {
+                string normalized = await WV2Helper.TryGetTinyContentAsync(_bowser);
+                if (normalized != null)
+                {
+                    if (_pkee != null)
+                        _pkee.html = normalized;
+                    _draftTracker.MarkEditorLoaded(normalized);
+                }
+                StartDraftAutosave();
+            }
 
             _Focus();
         }
@@ -1067,9 +1445,12 @@ namespace HardMail
                 if (!EmailListControl._inbox)
                 {
                     _emailTop.ReplyButton.Visibility =
-                    _emailTop.EditButton.Visibility =
                     _emailTop.AIButton.Visibility =
                         Visibility.Collapsed;
+
+                    bool isDraft = _pkee != null &&
+                        string.Equals(_pkee.folder, EmailsTable.Drafts, StringComparison.OrdinalIgnoreCase);
+                    _emailTop.EditButton.Visibility = isDraft ? Visibility.Visible : Visibility.Collapsed;
                 }
 
                 if (!_created)

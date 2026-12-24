@@ -1,5 +1,7 @@
-﻿using System;
+using System;
+using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Text.RegularExpressions;
@@ -110,24 +112,84 @@ namespace HardMail
             }
         }
 
-        internal static async Task<string?> GetTinyContent(WebView2 wv2, PkeeMail pkee)
+        internal static async Task<bool> SetContentAsync(WebView2 wv2, string content, int maxWaitMs = 5000)
         {
+            if (wv2 == null)
+                return false;
+
+            string encoded = JsonSerializer.Serialize(content ?? string.Empty);
+            string script =
+                "(function() {" +
+                "  if (typeof tinymce !== 'undefined' && tinymce.activeEditor && tinymce.activeEditor.initialized) {" +
+                $"    tinymce.activeEditor.setContent({encoded});" +
+                "    return true;" +
+                "  }" +
+                "  return false;" +
+                "})();";
+
+            var stopwatch = Stopwatch.StartNew();
+            while (stopwatch.ElapsedMilliseconds < maxWaitMs)
+            {
+                try
+                {
+                    if (wv2.CoreWebView2 != null)
+                    {
+                        string result = await wv2.CoreWebView2.ExecuteScriptAsync(script);
+                        if (string.Equals(result, "true", StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Instance.Error("SetContentAsync failed: " + ex.Message);
+                    return false;
+                }
+
+                await Task.Delay(100);
+            }
+
+            Logger.Instance.Error("SetContentAsync timed out waiting for TinyMCE to initialize");
+            return false;
+        }
+
+        internal static async Task<string> TryGetTinyContentAsync(WebView2 wv2, int timeoutMs = 3000)
+        {
+            if (wv2 == null || wv2.CoreWebView2 == null)
+                return null;
+
+            const string script =
+                "(typeof tinymce !== 'undefined' && tinymce.activeEditor && tinymce.activeEditor.initialized) " +
+                "? tinymce.activeEditor.getContent() : null;";
+
             try
             {
-                var script = "tinymce.activeEditor.getContent();";
-                var result = await wv2.ExecuteScriptAsync(script);
-                result = Regex.Unescape(result); // why do I need this ***NOW***?????????????????????????????????????????
-                if (result.StartsWith("\""))
-                    // TODO what if there is no ending double?
-                    result = result.Substring(1, result.Length - 2); // remove leading and trailing double quote why now????
-                return result;
+                Task<string> scriptTask = wv2.CoreWebView2.ExecuteScriptAsync(script);
+                Task completed = await Task.WhenAny(scriptTask, Task.Delay(timeoutMs));
+                if (completed != scriptTask)
+                {
+                    Logger.Instance.Error("TryGetTinyContentAsync timed out");
+                    return null;
+                }
+
+                string raw = await scriptTask;
+                if (string.IsNullOrEmpty(raw) || string.Equals(raw, "null", StringComparison.Ordinal))
+                    return null;
+
+                return JsonSerializer.Deserialize<string>(raw);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("darn"); // TODO
-                Logger.Instance.Error("GetTinyContent Failed " + ex.Message);
-                return ex.Message + "<br>" + pkee.html;
+                Logger.Instance.Error("TryGetTinyContentAsync failed: " + ex.Message);
+                return null;
             }
+        }
+
+        internal static async Task<string> GetTinyContent(WebView2 wv2, PkeeMail pkee)
+        {
+            string content = await TryGetTinyContentAsync(wv2);
+            if (content != null)
+                return content;
+            return pkee?.html;
         }
     }
 }
